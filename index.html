@@ -164,6 +164,10 @@ button { font-family: inherit; }
 @keyframes blink { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .thinking .dots i { animation: none; } }
 
+/* Voice: the mic turns red while it's listening. */
+.btn.mic.live { background: var(--bad); color: #fff; animation: micpulse 1.2s ease-in-out infinite; }
+@keyframes micpulse { 50% { box-shadow: 0 3px 0 var(--ink), 0 0 0 6px rgba(239, 71, 111, .3); } }
+
 /* Boards-as-sheets (Issues / PRs / Queue) */
 .board-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
 .blist { list-style: none; margin: 0; padding: 14px 12px 18px; display: flex; flex-direction: column; gap: 9px; }
@@ -208,6 +212,7 @@ button { font-family: inherit; }
   <div class="dock">
     <div class="composer">
       <input id="composer" type="text" placeholder="✨ What should the office do next?" enterkeyhint="send" autocomplete="off" />
+      <button class="btn icon mic" id="mic" title="Talk to type" aria-label="Talk to type">🎤</button>
       <button class="btn primary" id="send">Send</button>
     </div>
     <nav class="nav">
@@ -246,6 +251,7 @@ button { font-family: inherit; }
   <div class="sheet-compose">
     <button class="btn icon" id="s-stop" title="Interrupt">⏹</button>
     <input id="s-input" type="text" placeholder="Reply, or tell it what to do next…" enterkeyhint="send" autocomplete="off" />
+    <button class="btn icon mic" id="s-mic" title="Talk to type" aria-label="Talk to type">🎤</button>
     <button class="btn primary" id="s-send">Send</button>
   </div>
 </div>
@@ -507,7 +513,37 @@ $('#nav-issues').addEventListener('click', () => openBoard('issues'));
 $('#nav-pulls').addEventListener('click', () => openBoard('pulls'));
 $('#nav-queue').addEventListener('click', () => openBoard('queue'));
 $('#nav-new').addEventListener('click', () => toast('✨ New task — type it in the box above'));
-$('#voice').addEventListener('click', () => toast('🎤 Hold to talk — coming in the next pass'));
+
+/* ---- voice (talk to type; needs HTTPS or localhost, and Chrome or Safari) ---- */
+let rec = null;
+function dictate(input, btn) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Voice needs Chrome or Safari'); return; }
+  if (rec) { rec.stop(); return; }
+  const r = new SR();
+  r.lang = 'en-US';
+  r.interimResults = true;
+  r.continuous = false;
+  let final = '';
+  r.onresult = (e) => {
+    let interim = '';
+    for (let i = 0; i < e.results.length; i++) {
+      const res = e.results[i];
+      if (res.isFinal) final += res[0].transcript + ' ';
+      else interim += res[0].transcript;
+    }
+    input.value = (final + interim).trim();
+    input.focus();
+  };
+  r.onend = () => { rec = null; btn.classList.remove('live'); };
+  r.onerror = (e) => { rec = null; btn.classList.remove('live'); if (e.error !== 'aborted' && e.error !== 'no-speech') toast('Couldn’t hear you'); };
+  rec = r;
+  btn.classList.add('live');
+  r.start();
+}
+$('#voice').addEventListener('click', (e) => dictate($('#composer'), e.currentTarget));
+$('#mic').addEventListener('click', (e) => dictate($('#composer'), e.currentTarget));
+$('#s-mic').addEventListener('click', (e) => dictate($('#s-input'), e.currentTarget));
 
 render();
 </script>

@@ -155,6 +155,27 @@ button { font-family: inherit; }
 /* Sheet composer */
 .sheet-compose { flex: none; display: flex; gap: 8px; align-items: center; padding: 9px 12px; padding-bottom: max(9px, env(safe-area-inset-bottom)); border-top: 3px solid var(--ink); background: var(--paper); }
 .sheet-compose input { flex: 1; min-width: 0; font: inherit; font-size: 15px; border: 3px solid var(--ink); border-radius: 12px; padding: 11px 12px; background: #fff; outline: none; }
+/* While the agent works: a typing indicator, no tool/code noise. */
+.thinking { flex: none; display: flex; align-items: center; gap: 9px; padding: 2px 16px 12px; font-size: 13px; font-weight: 800; color: var(--muted); }
+.thinking .dots { display: inline-flex; gap: 4px; }
+.thinking .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+.thinking .dots i:nth-child(2) { animation-delay: .2s; }
+.thinking .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .thinking .dots i { animation: none; } }
+
+/* Boards-as-sheets (Issues / PRs / Queue) */
+.board-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.blist { list-style: none; margin: 0; padding: 14px 12px 18px; display: flex; flex-direction: column; gap: 9px; }
+.bitem { display: flex; align-items: center; gap: 10px; padding: 11px 12px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); }
+.bitem .bnum { flex: none; font-weight: 900; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bitem .btitle { flex: 1; min-width: 0; font-weight: 800; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bitem .bpill { flex: none; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 999px; border: 2px solid var(--ink); white-space: nowrap; }
+.bitem .bpill.open { background: var(--info); }
+.bitem .bpill.closed { background: #dee2e6; }
+.bitem .bpill.merged { background: var(--good); color: #04331f; }
+.bitem .bpill.queued { background: var(--warn); }
+.bitem .bpill.running { background: var(--good); color: #04331f; }
 
 /* ⋯ overflow menu */
 .menu { position: fixed; z-index: 60; min-width: 190px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; box-shadow: var(--shadow); padding: 5px; display: flex; flex-direction: column; }
@@ -211,7 +232,9 @@ button { font-family: inherit; }
     <button class="btn icon ghost" id="s-menu" title="More">⋯</button>
     <button class="btn icon" id="s-close" title="Close">✕</button>
   </header>
+  <div class="board-pane hidden" id="board-pane"><ul class="blist" id="board-list"></ul></div>
   <div class="thread" id="thread"></div>
+  <div class="thinking hidden" id="thinking"><span class="dots"><i></i><i></i><i></i></span> Thinking…</div>
   <div class="answerbar hidden" id="answerbar">
     <span class="q" id="s-question"></span>
     <div class="keys">
@@ -251,15 +274,43 @@ const THREADS = {
   ada: [
     { t: 'you',   text: 'Set up a fresh checkout and run the install for me.' },
     { t: 'note',  text: 'Ada joined the task' },
-    { t: 'tool',  name: 'Bash', gist: 'git clone …', mark: 'ok', body: 'Cloned into ./worktree-ada' },
     { t: 'agent', text: 'Checkout ready. It wants me to run `npm install` before I can build — may I?' },
+  ],
+  sam: [
+    { t: 'you',   text: 'Open a PR for the branch.' },
+    { t: 'agent', text: 'Which branch should I target — main or staging?' },
   ],
   ben: [
     { t: 'you',   text: 'Move billing to the new pricing tiers.' },
-    { t: 'agent', text: "On it. I'll split the pricing logic into its own module and add tests per tier." },
-    { t: 'tool',  name: 'Edit', gist: 'src/billing/pricing.ts', mark: 'ok' },
-    { t: 'tool',  name: 'Bash', gist: 'npm test -- billing', mark: 'run', body: 'running…' },
   ],
+  mia: [
+    { t: 'you',   text: 'Write tests for the invoice line items.' },
+  ],
+  ken: [
+    { t: 'you',   text: 'Review PR #420 for me.' },
+  ],
+  lou: [
+    { t: 'you',   text: 'Stop the mouse-look snapping to the floor on movement spikes.' },
+    { t: 'agent', text: 'Done — dampened the pitch spikes and opened PR #417. It merged ✅' },
+  ],
+};
+
+const BOARDS = {
+  issues: { title: '📌 Issues', sub: 'Open issues across the office', items: [
+    { num: '#421', text: '2D (/lite): swiping chat scrolls the background', pill: ['open', 'open'] },
+    { num: '#420', text: 'Add floor task cards, handoffs, and an attention inbox', pill: ['open', 'open'] },
+    { num: '#417', text: 'Stop mouse-look snapping to floor/ceiling on spikes', pill: ['closed', 'closed'] },
+  ]},
+  pulls: { title: '🔀 PRs', sub: 'Open pull requests', items: [
+    { num: '#422', text: '2D view: triage inbox + lock page scroll', pill: ['open', 'open'] },
+    { num: '#378', text: "A worker's conversation as a chat", pill: ['open', 'open'] },
+    { num: '#417', text: 'Stop mouse-look snapping on movement spikes', pill: ['merged', 'merged'] },
+  ]},
+  queue: { title: '📋 Queue', sub: 'Tasks waiting for a worker', items: [
+    { num: '1', text: 'Refactor billing to the new pricing tiers', pill: ['queued', 'queued'] },
+    { num: '2', text: 'Write tests for the invoice line items', pill: ['queued', 'queued'] },
+    { num: '3', text: 'Review PR #420', pill: ['running', 'running'] },
+  ]},
 };
 
 const $ = (s) => document.querySelector(s);
@@ -304,6 +355,7 @@ function render() {
 }
 
 let current = null;
+let mode = null;
 
 function threadHTML(items) {
   const frag = document.createDocumentFragment();
@@ -311,50 +363,78 @@ function threadHTML(items) {
     if (it.t === 'you') frag.append(el('div', 'msg you', it.text));
     else if (it.t === 'agent') frag.append(el('div', 'msg agent', it.text));
     else if (it.t === 'note') frag.append(el('div', 'note', it.text));
-    else if (it.t === 'tool') {
-      const d = el('details', 'tool');
-      const s = el('summary');
-      s.append(el('span', '', it.name === 'Bash' ? '💻' : it.name === 'Edit' ? '✏️' : '🔧'));
-      s.append(el('span', 'tname', it.name));
-      s.append(el('span', 'tgist', it.gist));
-      s.append(el('span', 'tmark ' + (it.mark === 'ok' ? 'ok' : 'run'), it.mark === 'ok' ? '✓' : '⏳'));
-      d.append(s);
-      if (it.body) { const b = el('div', 'tbody'); b.append(el('pre', '', it.body)); d.append(b); }
-      frag.append(d);
-    }
   }
   return frag;
 }
 
-function openThread(id) {
-  const w = WORKERS.find(x => x.id === id);
-  if (!w) return;
-  current = w;
-  $('#s-dot').style.background = w.color;
-  $('#s-name').textContent = w.name;
-  $('#s-desk').textContent = `${w.desk} · ${w.status === 'needs_input' ? 'waiting on you' : w.act}`;
-  const [pc, pl] = PILL[w.status];
-  const pill = $('#s-pill'); pill.className = 'pill ' + pc; pill.textContent = pl;
-  $('#thread').replaceChildren(threadHTML(THREADS[id] || [{ t: 'agent', text: w.act }]));
-  $('#thread').scrollTop = $('#thread').scrollHeight;
-
-  const asking = w.status === 'needs_input';
-  $('#answerbar').classList.toggle('hidden', !asking);
-  if (asking) $('#s-question').textContent = w.question || w.act;
-
+function showSheet() {
   $('#scrim').classList.add('on');
   $('#sheet').classList.add('on');
   $('#home').classList.add('locked');
   document.body.style.overflow = 'hidden';
 }
 
-function closeThread() {
+function openThread(id) {
+  const w = WORKERS.find(x => x.id === id);
+  if (!w) return;
+  current = w;
+  mode = 'thread';
+  $('#board-pane').classList.add('hidden');
+  $('#thread').classList.remove('hidden');
+  $('.sheet-compose').classList.remove('hidden');
+  $('#s-dot').classList.remove('hidden');
+  $('#s-pill').classList.remove('hidden');
+  $('#s-menu').classList.remove('hidden');
+  $('#s-dot').style.background = w.color;
+  $('#s-name').textContent = w.name;
+  $('#s-desk').textContent = `${w.desk} · ${w.status === 'needs_input' ? 'waiting on you' : w.act}`;
+  const [pc, pl] = PILL[w.status];
+  const pill = $('#s-pill'); pill.className = 'pill ' + pc; pill.textContent = pl;
+  $('#thread').replaceChildren(threadHTML(THREADS[id] || [{ t: 'you', text: w.act }]));
+  $('#thread').scrollTop = $('#thread').scrollHeight;
+
+  const asking = w.status === 'needs_input';
+  const working = w.status === 'working';
+  $('#thinking').classList.toggle('hidden', !working);
+  $('#answerbar').classList.toggle('hidden', !asking);
+  if (asking) $('#s-question').textContent = w.question || w.act;
+
+  showSheet();
+}
+
+function openBoard(kind) {
+  const b = BOARDS[kind];
+  if (!b) return;
+  current = null;
+  mode = 'board';
+  $('#board-pane').classList.remove('hidden');
+  $('#thread').classList.add('hidden');
+  $('#thinking').classList.add('hidden');
+  $('#answerbar').classList.add('hidden');
+  $('.sheet-compose').classList.add('hidden');
+  $('#s-dot').classList.add('hidden');
+  $('#s-pill').classList.add('hidden');
+  $('#s-menu').classList.add('hidden');
+  $('#s-name').textContent = b.title;
+  $('#s-desk').textContent = b.sub;
+  $('#board-list').replaceChildren(...b.items.map((it) => {
+    const li = el('li', 'bitem');
+    li.append(el('span', 'bnum', it.num));
+    li.append(el('span', 'btitle', it.text));
+    li.append(el('span', 'bpill ' + it.pill[0], it.pill[1]));
+    return li;
+  }));
+  showSheet();
+}
+
+function closeSheet() {
   $('#sheet').classList.remove('on');
   $('#scrim').classList.remove('on');
   $('#home').classList.remove('locked');
   document.body.style.overflow = '';
   $('#menu').classList.add('hidden');
   current = null;
+  mode = null;
 }
 
 function answer(text) {
@@ -362,6 +442,7 @@ function answer(text) {
   $('#thread').append(el('div', 'msg you', text));
   $('#thread').scrollTop = $('#thread').scrollHeight;
   $('#answerbar').classList.add('hidden');
+  $('#thinking').classList.remove('hidden');
   const w = WORKERS.find(x => x.id === current.id);
   if (w) { w.status = 'working'; w.act = 'Got your answer — continuing'; w.question = undefined; }
   render();
@@ -391,15 +472,15 @@ function onUp() {
   const close = dragY > 110;
   sheet.style.transform = '';
   dragY = null;
-  if (close) closeThread();
+  if (close) closeSheet();
 }
 handle.addEventListener('pointerdown', onDown);
 window.addEventListener('pointermove', onMove);
 window.addEventListener('pointerup', onUp);
 
 /* ---- wiring ---- */
-$('#scrim').addEventListener('click', closeThread);
-$('#s-close').addEventListener('click', closeThread);
+$('#scrim').addEventListener('click', closeSheet);
+$('#s-close').addEventListener('click', closeSheet);
 $('#s-menu').addEventListener('click', (e) => {
   const m = $('#menu');
   m.classList.toggle('hidden');
@@ -422,9 +503,9 @@ $('#send').addEventListener('click', () => {
 });
 $('#composer').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#send').click(); } });
 
-$('#nav-issues').addEventListener('click', () => toast('📌 Issues board — coming in the next pass'));
-$('#nav-pulls').addEventListener('click', () => toast('🔀 PRs board — coming in the next pass'));
-$('#nav-queue').addEventListener('click', () => toast('📋 Queue — coming in the next pass'));
+$('#nav-issues').addEventListener('click', () => openBoard('issues'));
+$('#nav-pulls').addEventListener('click', () => openBoard('pulls'));
+$('#nav-queue').addEventListener('click', () => openBoard('queue'));
 $('#nav-new').addEventListener('click', () => toast('✨ New task — type it in the box above'));
 $('#voice').addEventListener('click', () => toast('🎤 Hold to talk — coming in the next pass'));
 

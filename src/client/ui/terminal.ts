@@ -135,7 +135,7 @@ export function openTerminal(net: Net, workerId: string, onChanges?: () => void,
   const sayBtn = h('button.btn.primary', { type: 'submit' }, 'Send');
   const sayForm = h('form.term-say', {}, dictateField(say), sayBtn);
   const keypad = opts.keypad ? h('div.term-keypad', {}, keys, sayForm) : null;
-  // A Claude Code worker's conversation as a chat, a tab beside the terminal: the one a phone opens on.
+  // A Claude Code worker's conversation as a chat, the tab that opens first (the terminal is one tap away).
   const chat =
     info.kind === 'agent' && resolvedProvider(info.provider, store.project) === 'claude'
       ? transcriptPane(net, workerId, {
@@ -147,7 +147,7 @@ export function openTerminal(net: Net, workerId: string, onChanges?: () => void,
           toTerminal: () => tabs.show('main'),
         })
       : null;
-  const tabs = termTabs(workerId, { host, keypad, focusTerm: () => term.focus(), chat: chat ? { el: chat.el, onShow: chat.show, onHide: chat.hide } : undefined, start: chat && opts.keypad ? 'chat' : 'main' });
+  const tabs = termTabs(workerId, { host, keypad, focusTerm: () => term.focus(), chat: chat ? { el: chat.el, onShow: chat.show, onHide: chat.hide } : undefined, start: chat ? 'chat' : 'main' });
   // What you say is typed in at the terminal's cursor, as a paste, for you to read over and send (see dictate.ts).
   const mic = dictation(
     {

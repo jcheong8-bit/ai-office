@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#fff1de" />
+<title>Agent Office — Mobile</title>
+<style>
+/* ===== Design tokens (same as the office) ===== */
+:root {
+  --ink: #2b2d42;
+  --paper: #fffaf3;
+  --paper-2: #fff1de;
+  --accent: #ff8a5b;
+  --accent-ink: #ffffff;
+  --muted: #7a6f65;
+  --good: #06d6a0;
+  --warn: #ffd166;
+  --bad: #ef476f;
+  --info: #5bc0eb;
+  --shadow: 0 4px 0 var(--ink);
+  --radius: 16px;
+  --font: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: #bfe3ff; }
+body { font-family: var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; overflow: hidden; }
+.hidden { display: none !important; }
+button { font-family: inherit; }
+
+/* ===== App frame: a phone column, centered on wide screens ===== */
+.app {
+  position: relative; height: 100dvh; max-width: 480px; margin: 0 auto;
+  background: var(--paper); display: flex; flex-direction: column; overflow: hidden;
+}
+@media (min-width: 481px) {
+  .app { border-left: 3px solid var(--ink); border-right: 3px solid var(--ink); box-shadow: 0 0 40px rgba(43,45,66,.25); }
+}
+
+/* ===== Top bar ===== */
+.topbar {
+  flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  padding-top: max(10px, env(safe-area-inset-top)); background: var(--paper-2); border-bottom: 3px solid var(--ink); z-index: 5;
+}
+.topbar .office { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1; }
+.topbar .office .label { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.topbar .office .name { font-weight: 900; font-size: 19px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .btn { flex: none; height: 42px; }
+
+/* ===== Buttons ===== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 13px;
+  font-size: 14px; font-weight: 800; color: var(--ink); background: #fff; border: 3px solid var(--ink);
+  border-radius: 12px; cursor: pointer; box-shadow: 0 3px 0 var(--ink); transition: transform .05s; white-space: nowrap;
+}
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.good { background: var(--good); color: #04331f; }
+.btn.bad { background: var(--bad); color: #fff; }
+.btn.ghost { background: none; box-shadow: none; border-color: transparent; }
+.btn.icon { width: 42px; height: 42px; padding: 0; font-size: 18px; }
+
+/* ===== Home list ===== */
+.home { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px 12px; }
+.home.locked { overflow: hidden; }
+.group-title {
+  display: flex; align-items: baseline; gap: 8px; margin: 12px 0 8px; font-size: 13px;
+  font-weight: 900; text-transform: uppercase; letter-spacing: .05em;
+}
+.group-title .count { font-weight: 900; font-variant-numeric: tabular-nums; }
+.group-needs .group-title { color: #c9184a; }
+.group-needs { border-bottom: 3px dashed var(--bad); padding-bottom: 12px; }
+.group-working .group-title, .group-done .group-title { color: var(--muted); }
+
+.row {
+  display: flex; align-items: center; gap: 11px; width: 100%; padding: 12px 12px; margin-bottom: 9px;
+  background: #fff; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink);
+  cursor: pointer; text-align: left; font: inherit; color: inherit;
+}
+.row:active { background: var(--paper-2); }
+.row.needs { background: #fff0f3; box-shadow: 0 3px 0 var(--ink), inset 6px 0 0 var(--bad); }
+.row .dot { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); }
+.row .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.row .info .name { font-weight: 900; font-size: 16px; }
+.row .info .act { font-size: 13px; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .info .act.urgent { color: #c9184a; font-weight: 800; }
+.row .right { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.row .pill { font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 999px; border: 2px solid var(--ink); white-space: nowrap; }
+.row .pill.needs { background: var(--bad); color: #fff; animation: pulse 1.2s infinite; }
+.row .pill.working { background: var(--warn); }
+.row .pill.done { background: var(--good); color: #04331f; }
+.row .when { font-size: 11px; font-weight: 800; color: var(--muted); }
+.row .reply-hint { font-size: 11px; font-weight: 900; color: #c9184a; }
+@keyframes pulse { 50% { transform: scale(1.08); } }
+
+.empty { text-align: center; color: var(--muted); font-weight: 800; padding: 20px 8px; }
+
+/* ===== Composer + bottom nav ===== */
+.dock { flex: none; background: var(--paper-2); border-top: 3px solid var(--ink); padding: 9px 12px; padding-bottom: max(9px, env(safe-area-inset-bottom)); }
+.composer { display: flex; gap: 8px; align-items: center; }
+.composer input {
+  flex: 1; min-width: 0; font: inherit; font-size: 15px; border: 3px solid var(--ink); border-radius: 12px;
+  padding: 11px 12px; background: #fff; outline: none;
+}
+.composer input:focus { border-color: var(--accent); }
+.nav { display: flex; gap: 8px; margin-top: 9px; }
+.nav .btn { flex: 1; min-height: 46px; padding: 6px; flex-wrap: wrap; gap: 3px; font-size: 13px; line-height: 1.1; }
+
+/* ===== Sheet (thread) ===== */
+.scrim { position: fixed; inset: 0; background: rgba(43,45,66,.45); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 40; }
+.scrim.on { opacity: 1; pointer-events: auto; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 88dvh; margin: 0 auto; max-width: 480px;
+  background: var(--paper); border: 3px solid var(--ink); border-bottom: 0; border-radius: 22px 22px 0 0;
+  box-shadow: 0 -6px 0 var(--ink); display: flex; flex-direction: column; z-index: 50;
+  transform: translateY(102%); transition: transform .28s cubic-bezier(.2,.8,.2,1);
+}
+.sheet.on { transform: translateY(0); }
+.sheet.dragging { transition: none; }
+.sheet .handle { flex: none; display: flex; justify-content: center; padding: 8px 0 2px; cursor: grab; }
+.sheet .handle::before { content: ''; width: 44px; height: 5px; border-radius: 99px; background: #d8cfc4; }
+.sheet-head {
+  flex: none; display: flex; align-items: center; gap: 9px; padding: 6px 12px 12px;
+  border-bottom: 3px solid var(--ink); background: var(--paper-2); border-radius: 19px 19px 0 0;
+}
+.sheet-head .dot { flex: none; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--ink); }
+.sheet-head .who { flex: 1; min-width: 0; }
+.sheet-head .who .name { font-weight: 900; font-size: 17px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-head .who .desk { font-size: 12px; font-weight: 700; color: var(--muted); }
+.sheet-head .pill { font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 999px; border: 2px solid var(--ink); white-space: nowrap; }
+.sheet-head .pill.needs { background: var(--bad); color: #fff; }
+.sheet-head .pill.working { background: var(--warn); }
+
+.thread { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 14px 12px; display: flex; flex-direction: column; gap: 9px; }
+.msg { max-width: 86%; padding: 9px 13px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.msg.you { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border: 3px solid var(--ink); border-radius: 18px 18px 6px 18px; white-space: pre-wrap; }
+.msg.agent { align-self: flex-start; background: #fff; border: 3px solid var(--ink); border-radius: 18px 18px 18px 6px; box-shadow: 0 3px 0 var(--ink); }
+.note { align-self: center; color: var(--muted); font-size: 12px; font-weight: 800; }
+.tool { align-self: stretch; border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-size: 13px; }
+.tool summary { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 10px; cursor: pointer; list-style: none; font-weight: 800; }
+.tool summary::-webkit-details-marker { display: none; }
+.tool .tname { flex: 0 1 auto; min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool .tgist { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-family: ui-monospace, Menlo, monospace; font-weight: 600; }
+.tool .tmark { flex: none; font-weight: 900; }
+.tool .tmark.ok { color: #2e9e5b; } .tool .tmark.run { color: var(--muted); }
+.tool .tbody { border-top: 2px solid var(--ink); padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; }
+.tool .tbody pre { margin: 0; padding: 8px; border-radius: 8px; background: #1e1f2e; color: #e8e6f0; font-size: 12px; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Answer bar for a worker waiting on you */
+.answerbar { flex: none; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-top: 3px solid var(--ink); background: #fff3c4; }
+.answerbar .q { flex: 1 1 100%; font-weight: 800; font-size: 14px; overflow-wrap: anywhere; }
+.answerbar .keys { display: flex; gap: 7px; flex: 1; }
+.answerbar .keys .btn { flex: 1; height: 42px; padding: 0 6px; }
+
+/* Sheet composer */
+.sheet-compose { flex: none; display: flex; gap: 8px; align-items: center; padding: 9px 12px; padding-bottom: max(9px, env(safe-area-inset-bottom)); border-top: 3px solid var(--ink); background: var(--paper); }
+.sheet-compose input { flex: 1; min-width: 0; font: inherit; font-size: 15px; border: 3px solid var(--ink); border-radius: 12px; padding: 11px 12px; background: #fff; outline: none; }
+
+/* ⋯ overflow menu */
+.menu { position: fixed; z-index: 60; min-width: 190px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; box-shadow: var(--shadow); padding: 5px; display: flex; flex-direction: column; }
+.menu button { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border: 0; background: none; font: inherit; font-weight: 800; font-size: 14px; color: var(--ink); border-radius: 9px; cursor: pointer; text-align: left; }
+.menu button:hover { background: var(--paper-2); }
+.menu .sep { height: 2px; background: #eadfcf; margin: 4px 6px; }
+
+/* Toasts */
+.toasts { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 70; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+.toast { background: var(--ink); color: var(--paper); border: 3px solid var(--paper); border-radius: 12px; padding: 9px 15px; font-weight: 800; font-size: 14px; box-shadow: var(--shadow); animation: pop .2s ease-out; }
+@keyframes pop { from { transform: translateY(-8px) scale(.96); opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="office">
+      <span class="label">Floor</span>
+      <span class="name">🏢 Agent Office</span>
+    </div>
+    <button class="btn icon" title="Voice" id="voice">🎤</button>
+  </header>
+
+  <main class="home" id="home">
+    <section class="group-needs" id="needs"></section>
+    <section class="group-working" id="working"></section>
+    <section class="group-done" id="done"></section>
+  </main>
+
+  <div class="dock">
+    <div class="composer">
+      <input id="composer" type="text" placeholder="✨ What should the office do next?" enterkeyhint="send" autocomplete="off" />
+      <button class="btn primary" id="send">Send</button>
+    </div>
+    <nav class="nav">
+      <button class="btn" id="nav-issues">📌 Issues</button>
+      <button class="btn" id="nav-pulls">🔀 PRs</button>
+      <button class="btn" id="nav-queue">📋 Queue</button>
+      <button class="btn primary" id="nav-new">✨ New</button>
+    </nav>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+  <div class="handle" id="handle"></div>
+  <header class="sheet-head">
+    <span class="dot" id="s-dot"></span>
+    <div class="who">
+      <div class="name" id="s-name"></div>
+      <div class="desk" id="s-desk"></div>
+    </div>
+    <span class="pill" id="s-pill"></span>
+    <button class="btn icon ghost" id="s-menu" title="More">⋯</button>
+    <button class="btn icon" id="s-close" title="Close">✕</button>
+  </header>
+  <div class="thread" id="thread"></div>
+  <div class="answerbar hidden" id="answerbar">
+    <span class="q" id="s-question"></span>
+    <div class="keys">
+      <button class="btn good" data-answer="1 · Yes">1 · Yes</button>
+      <button class="btn" data-answer="2 · Always">2 · Always</button>
+      <button class="btn bad" data-answer="3 · No">3 · No</button>
+    </div>
+  </div>
+  <div class="sheet-compose">
+    <button class="btn icon" id="s-stop" title="Interrupt">⏹</button>
+    <input id="s-input" type="text" placeholder="Reply, or tell it what to do next…" enterkeyhint="send" autocomplete="off" />
+    <button class="btn primary" id="s-send">Send</button>
+  </div>
+</div>
+
+<div class="menu hidden" id="menu">
+  <button data-menu="models">🧠 Models</button>
+  <button data-menu="changes">🌿 Changes</button>
+  <button data-menu="cost">💳 Usage · $0.42</button>
+  <div class="sep"></div>
+  <button data-menu="home">🏠 Send home</button>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+const WORKERS = [
+  { id: 'ada', name: 'Ada',  color: '#ef476f', status: 'needs_input', act: 'Wants permission to run `npm install`', desk: 'Desk 2', when: '2m', question: 'May I run `npm install` in this worktree?' },
+  { id: 'sam', name: 'Sam',  color: '#ff8a5b', status: 'needs_input', act: 'Asking which branch to target',        desk: 'Desk 1', when: '5m', question: 'Which branch should I target — main or staging?' },
+  { id: 'ben', name: 'Ben',  color: '#06d6a0', status: 'working',     act: 'Refactoring billing to the new pricing tiers', desk: 'Desk 3', when: 'now' },
+  { id: 'mia', name: 'Mia',  color: '#5bc0eb', status: 'working',     act: 'Writing tests for the invoice line items', desk: 'Desk 4', when: 'now' },
+  { id: 'ken', name: 'Ken',  color: '#ffd166', status: 'working',     act: 'Reviewing PR #420', desk: 'Desk 5', when: '1m' },
+  { id: 'lou', name: 'Lou',  color: '#b5a1ff', status: 'done',        act: '✅ Merged PR #417 — fix mouse-look spike', desk: 'Desk 6', when: '12m' },
+];
+
+const THREADS = {
+  ada: [
+    { t: 'you',   text: 'Set up a fresh checkout and run the install for me.' },
+    { t: 'note',  text: 'Ada joined the task' },
+    { t: 'tool',  name: 'Bash', gist: 'git clone …', mark: 'ok', body: 'Cloned into ./worktree-ada' },
+    { t: 'agent', text: 'Checkout ready. It wants me to run `npm install` before I can build — may I?' },
+  ],
+  ben: [
+    { t: 'you',   text: 'Move billing to the new pricing tiers.' },
+    { t: 'agent', text: "On it. I'll split the pricing logic into its own module and add tests per tier." },
+    { t: 'tool',  name: 'Edit', gist: 'src/billing/pricing.ts', mark: 'ok' },
+    { t: 'tool',  name: 'Bash', gist: 'npm test -- billing', mark: 'run', body: 'running…' },
+  ],
+};
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+const PILL = { needs_input: ['needs', 'needs input'], working: ['working', 'working'], done: ['done', 'done'] };
+
+function row(w) {
+  const [pc, pl] = PILL[w.status];
+  const r = el('button', 'row' + (w.status === 'needs_input' ? ' needs' : ''));
+  const dot = el('span', 'dot'); dot.style.background = w.color;
+  const info = el('span', 'info');
+  info.append(el('span', 'name', w.name));
+  const act = el('span', 'act' + (w.status === 'needs_input' ? ' urgent' : ''), w.act);
+  info.append(act);
+  const right = el('span', 'right');
+  right.append(el('span', 'pill ' + pc, pl));
+  if (w.when) right.append(el('span', 'when', w.when));
+  if (w.status === 'needs_input') right.append(el('span', 'reply-hint', 'Reply →'));
+  r.append(dot, info, right);
+  r.addEventListener('click', () => openThread(w.id));
+  return r;
+}
+
+function render() {
+  const needs = WORKERS.filter(w => w.status === 'needs_input');
+  const working = WORKERS.filter(w => w.status === 'working');
+  const done = WORKERS.filter(w => w.status === 'done');
+  $('#needs').replaceChildren();
+  $('#working').replaceChildren();
+  $('#done').replaceChildren();
+
+  const needsTitle = el('h2', 'group-title');
+  needsTitle.append(document.createTextNode('Needs you '), el('span', 'count', String(needs.length)));
+  $('#needs').append(needsTitle);
+  needs.forEach(w => $('#needs').append(row(w)));
+  $('#working').append(el('h2', 'group-title', 'Working'));
+  working.forEach(w => $('#working').append(row(w)));
+  $('#done').append(el('h2', 'group-title', 'Done'));
+  done.forEach(w => $('#done').append(row(w)));
+  if (!working.length && !done.length) $('#working').append(el('p', 'empty', 'Nobody working here yet. ✨ New task hires someone.'));
+}
+
+let current = null;
+
+function threadHTML(items) {
+  const frag = document.createDocumentFragment();
+  for (const it of items) {
+    if (it.t === 'you') frag.append(el('div', 'msg you', it.text));
+    else if (it.t === 'agent') frag.append(el('div', 'msg agent', it.text));
+    else if (it.t === 'note') frag.append(el('div', 'note', it.text));
+    else if (it.t === 'tool') {
+      const d = el('details', 'tool');
+      const s = el('summary');
+      s.append(el('span', '', it.name === 'Bash' ? '💻' : it.name === 'Edit' ? '✏️' : '🔧'));
+      s.append(el('span', 'tname', it.name));
+      s.append(el('span', 'tgist', it.gist));
+      s.append(el('span', 'tmark ' + (it.mark === 'ok' ? 'ok' : 'run'), it.mark === 'ok' ? '✓' : '⏳'));
+      d.append(s);
+      if (it.body) { const b = el('div', 'tbody'); b.append(el('pre', '', it.body)); d.append(b); }
+      frag.append(d);
+    }
+  }
+  return frag;
+}
+
+function openThread(id) {
+  const w = WORKERS.find(x => x.id === id);
+  if (!w) return;
+  current = w;
+  $('#s-dot').style.background = w.color;
+  $('#s-name').textContent = w.name;
+  $('#s-desk').textContent = `${w.desk} · ${w.status === 'needs_input' ? 'waiting on you' : w.act}`;
+  const [pc, pl] = PILL[w.status];
+  const pill = $('#s-pill'); pill.className = 'pill ' + pc; pill.textContent = pl;
+  $('#thread').replaceChildren(threadHTML(THREADS[id] || [{ t: 'agent', text: w.act }]));
+  $('#thread').scrollTop = $('#thread').scrollHeight;
+
+  const asking = w.status === 'needs_input';
+  $('#answerbar').classList.toggle('hidden', !asking);
+  if (asking) $('#s-question').textContent = w.question || w.act;
+
+  $('#scrim').classList.add('on');
+  $('#sheet').classList.add('on');
+  $('#home').classList.add('locked');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeThread() {
+  $('#sheet').classList.remove('on');
+  $('#scrim').classList.remove('on');
+  $('#home').classList.remove('locked');
+  document.body.style.overflow = '';
+  $('#menu').classList.add('hidden');
+  current = null;
+}
+
+function answer(text) {
+  if (!current) return;
+  $('#thread').append(el('div', 'msg you', text));
+  $('#thread').scrollTop = $('#thread').scrollHeight;
+  $('#answerbar').classList.add('hidden');
+  const w = WORKERS.find(x => x.id === current.id);
+  if (w) { w.status = 'working'; w.act = 'Got your answer — continuing'; w.question = undefined; }
+  render();
+  const [pc, pl] = PILL['working'];
+  const pill = $('#s-pill'); pill.className = 'pill ' + pc; pill.textContent = pl;
+  toast(`Sent to ${current.name}`);
+}
+
+function toast(text) {
+  const t = el('div', 'toast', text);
+  $('#toasts').append(t);
+  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 2200);
+}
+
+/* ---- sheet drag to dismiss ---- */
+let dragY = null, startY = 0;
+const sheet = $('#sheet'), handle = $('#handle');
+function onDown(e) { dragY = 0; startY = e.clientY; sheet.classList.add('dragging'); }
+function onMove(e) {
+  if (dragY === null) return;
+  const dy = e.clientY - startY;
+  if (dy > 0) { dragY = dy; sheet.style.transform = `translateY(${dy}px)`; }
+}
+function onUp() {
+  sheet.classList.remove('dragging');
+  if (dragY === null) return;
+  const close = dragY > 110;
+  sheet.style.transform = '';
+  dragY = null;
+  if (close) closeThread();
+}
+handle.addEventListener('pointerdown', onDown);
+window.addEventListener('pointermove', onMove);
+window.addEventListener('pointerup', onUp);
+
+/* ---- wiring ---- */
+$('#scrim').addEventListener('click', closeThread);
+$('#s-close').addEventListener('click', closeThread);
+$('#s-menu').addEventListener('click', (e) => {
+  const m = $('#menu');
+  m.classList.toggle('hidden');
+  const r = $('#s-menu').getBoundingClientRect();
+  m.style.top = (r.bottom + 6) + 'px';
+  m.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+});
+$('#menu').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { $('#menu').classList.add('hidden'); toast(`${b.textContent} — coming in the next pass`); } });
+$('#answerbar').addEventListener('click', (e) => { const b = e.target.closest('[data-answer]'); if (b) answer(b.dataset.answer); });
+
+function send(msg) { $('#thread').append(el('div', 'msg you', msg)); $('#thread').scrollTop = $('#thread').scrollHeight; }
+$('#s-send').addEventListener('click', () => { const v = $('#s-input').value.trim(); if (v) { send(v); $('#s-input').value = ''; } });
+$('#s-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#s-send').click(); } });
+
+$('#send').addEventListener('click', () => {
+  const v = $('#composer').value.trim();
+  if (!v) return;
+  $('#composer').value = '';
+  toast('✨ Hiring a new worker at the next free desk…');
+});
+$('#composer').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#send').click(); } });
+
+$('#nav-issues').addEventListener('click', () => toast('📌 Issues board — coming in the next pass'));
+$('#nav-pulls').addEventListener('click', () => toast('🔀 PRs board — coming in the next pass'));
+$('#nav-queue').addEventListener('click', () => toast('📋 Queue — coming in the next pass'));
+$('#nav-new').addEventListener('click', () => toast('✨ New task — type it in the box above'));
+$('#voice').addEventListener('click', () => toast('🎤 Hold to talk — coming in the next pass'));
+
+render();
+</script>
+</body>
+</html>

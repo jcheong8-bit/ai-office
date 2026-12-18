@@ -14,8 +14,6 @@ import { isAsleep } from '../../shared/status';
 /** Within this many pixels of the bottom counts as reading the latest, so new items keep the view there. */
 const STUCK_PX = 48;
 
-const TOOL_ICON: Record<string, string> = { Bash: '💻', Read: '📖', Edit: '✏️', MultiEdit: '✏️', Write: '✏️', NotebookEdit: '✏️', Grep: '🔍', Glob: '🔍', WebFetch: '🌐', WebSearch: '🌐', Agent: '🤖', Task: '🤖', AskUserQuestion: '❓', TodoWrite: '📝', Skill: '🧩' };
-
 export interface TranscriptPaneOptions {
   /** Types keys into the worker's terminal (1 2 3 for a prompt, Esc to interrupt). */
   key(keys: string): void;
@@ -32,19 +30,6 @@ export interface TranscriptPane {
   /** Hidden behind another tab: stop following. */
   hide(): void;
   dispose(): void;
-}
-
-/** A tool's name as a person would say it: an MCP tool is "Server · tool", not mcp__server__tool. */
-function toolLabel(name: string): string {
-  const m = /^mcp__(.+?)__(.+)$/.exec(name);
-  if (!m) return name;
-  const server = m[1].replace(/^claude_ai_/, '').replace(/_/g, ' ');
-  return `${server} · ${m[2]}`;
-}
-
-function firstLine(s: string): string {
-  const line = s.split('\n')[0];
-  return line.length > 90 ? `${line.slice(0, 90)}…` : line;
 }
 
 export function transcriptPane(net: Net, workerId: string, opts: TranscriptPaneOptions): TranscriptPane {
@@ -71,16 +56,10 @@ export function transcriptPane(net: Net, workerId: string, opts: TranscriptPaneO
   const stuck = () => log.scrollHeight - log.scrollTop - log.clientHeight < STUCK_PX;
   const toBottom = () => (log.scrollTop = log.scrollHeight);
 
-  /** The row for an item: a bubble, a tool call that opens up, or a note between them. */
+  /** The row for an item: a bubble, or a note between them. Tool calls stay out of the phone's chat —
+      the busy line says the worker is thinking, and its result arrives as a message. */
   const render = (item: ChatItem): HTMLElement => {
     const when = { title: new Date(item.at).toLocaleString() };
-    if (item.role === 'tool' && item.tool) {
-      const t = item.tool;
-      const mark = t.result === undefined ? h('span.chat-tool-mark.running', { title: 'Running' }, '⏳') : t.error ? h('span.chat-tool-mark.failed', { title: 'Failed' }, '✗') : h('span.chat-tool-mark.ok', { title: 'Done' }, '✓');
-      const summary = h('summary', {}, h('span.chat-tool-icon', {}, TOOL_ICON[t.name] ?? '🔧'), h('span.chat-tool-name', { title: t.name }, toolLabel(t.name)), h('span.chat-tool-gist', {}, firstLine(t.input)), mark);
-      const body = h('div.chat-tool-body', {}, h('pre', {}, t.input), t.result !== undefined ? h('pre.chat-tool-result', { class: t.error ? 'failed' : '' }, t.result || '(no output)') : null);
-      return h('details.chat-tool', when, summary, body);
-    }
     if (item.role === 'agent') return h('div.chat-msg.agent', when, markdown(item.text ?? ''));
     if (item.role === 'note') return h('div.chat-note', when, item.text ?? '');
     return h('div.chat-msg.you', when, item.text ?? '');
@@ -89,6 +68,7 @@ export function transcriptPane(net: Net, workerId: string, opts: TranscriptPaneO
   const add = (items: ChatItem[], where: 'end' | 'start') => {
     const frag = document.createDocumentFragment();
     for (const item of items) {
+      if (item.role === 'tool') continue;
       const row = render(item);
       rows.set(item.id, row);
       frag.append(row);
@@ -151,7 +131,7 @@ export function transcriptPane(net: Net, workerId: string, opts: TranscriptPaneO
     sendBtn.toggleAttribute('disabled', asleep);
     stop.toggleAttribute('disabled', asleep);
     busy.classList.toggle('hidden', w.status !== 'working');
-    if (w.status === 'working') busy.textContent = `✍️ ${w.activity || 'Working…'}`;
+    if (w.status === 'working') busy.textContent = 'Thinking…';
     const asking = w.status === 'needs_input' && !asleep;
     ask.classList.toggle('hidden', !asking);
     if (asking) {

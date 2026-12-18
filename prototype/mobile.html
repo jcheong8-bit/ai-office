@@ -516,30 +516,31 @@ $('#nav-new').addEventListener('click', () => toast('✨ New task — type it in
 
 /* ---- voice (talk to type; needs HTTPS or localhost, and Chrome or Safari) ---- */
 let rec = null;
-function dictate(input, btn) {
+async function dictate(input, btn) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { toast('Voice needs Chrome or Safari'); return; }
   if (rec) { rec.stop(); return; }
+  // Safari's speech recognition is unreliable about grabbing the mic itself, so take it up front.
+  try {
+    await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    toast('Microphone unavailable'); return;
+  }
   const r = new SR();
   r.lang = 'en-US';
   r.interimResults = true;
   r.continuous = false;
-  let final = '';
   r.onresult = (e) => {
-    let interim = '';
-    for (let i = 0; i < e.results.length; i++) {
-      const res = e.results[i];
-      if (res.isFinal) final += res[0].transcript + ' ';
-      else interim += res[0].transcript;
-    }
-    input.value = (final + interim).trim();
-    input.focus();
+    let heard = '';
+    for (let i = 0; i < e.results.length; i++) heard += e.results[i][0].transcript;
+    input.value = heard.trim();
   };
   r.onend = () => { rec = null; btn.classList.remove('live'); };
-  r.onerror = (e) => { rec = null; btn.classList.remove('live'); if (e.error !== 'aborted' && e.error !== 'no-speech') toast('Couldn’t hear you'); };
+  r.onerror = (e) => { rec = null; btn.classList.remove('live'); toast(`Voice: ${e.error}`); };
   rec = r;
   btn.classList.add('live');
-  r.start();
+  toast('Listening… speak now');
+  try { r.start(); } catch { rec = null; btn.classList.remove('live'); toast('Couldn’t start voice'); }
 }
 $('#voice').addEventListener('click', (e) => dictate($('#composer'), e.currentTarget));
 $('#mic').addEventListener('click', (e) => dictate($('#composer'), e.currentTarget));

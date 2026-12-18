@@ -88,7 +88,7 @@ export interface TeamState {
   /** SHA256 fingerprint of the box's ED25519 host key, to check on first connect. */
   fingerprint?: string;
   members: TeamMember[];
-  /** The office's name on its Tailscale network (e.g. agent-office.tail1234.ts.net): everyone there opens https://<it>. */
+  /** The office's name on its Tailscale network (e.g. ai-office.tail1234.ts.net): everyone there opens https://<it>. */
   tailnet?: string;
 }
 

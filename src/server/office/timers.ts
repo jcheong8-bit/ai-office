@@ -16,7 +16,7 @@ export function startTimers(ctx: Ctx): () => void {
   }, 1000);
 
   // Drop dead connections so ghosts don't linger in the office.
-  // Also signs out anyone `agent-office accounts` revoked, and passes on role changes made there.
+  // Also signs out anyone `ai-office accounts` revoked, and passes on role changes made there.
   const heartbeat = setInterval(() => {
     let accountsMoved = false;
     for (const c of clients.values()) {

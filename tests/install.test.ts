@@ -22,16 +22,16 @@ fi
 `;
 
 test('install.sh installs a release whose lockfile is npm-shrinkwrap.json with an npm that reads only package-lock.json (#278)', (t) => {
-  const root = mkdtempSync(path.join(tmpdir(), 'agent-office-install-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'ai-office-install-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
   const pkg = path.join(root, 'release', 'package');
   mkdirSync(path.join(pkg, 'bin'), { recursive: true });
-  writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name: 'agent-office', version: '0.1.999' }));
-  const shrinkwrap = JSON.stringify({ name: 'agent-office', version: '0.1.999', lockfileVersion: 3, packages: {} });
+  writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name: 'ai-office', version: '0.1.999' }));
+  const shrinkwrap = JSON.stringify({ name: 'ai-office', version: '0.1.999', lockfileVersion: 3, packages: {} });
   writeFileSync(path.join(pkg, 'npm-shrinkwrap.json'), shrinkwrap);
-  writeFileSync(path.join(pkg, 'bin', 'agent-office.js'), '');
-  const tarball = path.join(root, 'agent-office.tgz');
+  writeFileSync(path.join(pkg, 'bin', 'ai-office.js'), '');
+  const tarball = path.join(root, 'ai-office.tgz');
   execFileSync('tar', ['-czf', tarball, '-C', path.join(root, 'release'), 'package']);
 
   const bin = path.join(root, 'bin');

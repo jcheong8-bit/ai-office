@@ -12,13 +12,13 @@ import { PROMPTS, type PromptId } from '../src/shared/prompts.js';
 
 function fixture(opts: { git?: boolean; rewritten?: Partial<Record<PromptId, string>>; officeDefault?: AgentChoice } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'office-meeting-'));
-  const dataDir = path.join(dir, '.agent-office');
+  const dataDir = path.join(dir, '.ai-office');
   mkdirSync(dataDir, { recursive: true });
   if (opts.git) {
     const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
     git('init', '-q', '-b', 'main');
     writeFileSync(path.join(dir, 'README.md'), '# demo\n');
-    writeFileSync(path.join(dir, '.git', 'info', 'exclude'), '.agent-office/\n');
+    writeFileSync(path.join(dir, '.git', 'info', 'exclude'), '.ai-office/\n');
     git('add', '.');
     git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'init');
     git('config', 'user.email', 't@t');
@@ -127,7 +127,7 @@ test('a debate runs its rounds and ends when the chair writes the decision', (t)
   assert.equal(readFileSync(path.join(f.dir, 'docs/decision.md'), 'utf8'), '# We use Redis');
   assert.equal(m.preview, '# We use Redis');
   // The notes are kept by the floor's other state.
-  assert.ok(existsSync(path.join(f.dir, '.agent-office', 'meetings', m.id)));
+  assert.ok(existsSync(path.join(f.dir, '.ai-office', 'meetings', m.id)));
 });
 
 test('a meeting has no token limit: what its workers use is added up and shown, and never stops it', (t) => {
@@ -233,7 +233,7 @@ test('bad requests are turned away before anyone sits down', (t) => {
   assert.match(f.start({ prompt: '  ' }) ?? '', /what the meeting is about/);
   assert.match(f.start({ output: '../x.md' }) ?? '', /\.\./);
   assert.match(f.start({ output: '/etc/x' }) ?? '', /relative/);
-  assert.match(f.start({ output: '.agent-office/x.md' }) ?? '', /\.agent-office/);
+  assert.match(f.start({ output: '.ai-office/x.md' }) ?? '', /\.ai-office/);
   assert.match(f.start({ roles: ['a', 'b', 'c', 'd', 'e', 'f'] }) ?? '', /2 to 5 workers/);
   assert.match(f.start({ pattern: 'redblue', roles: ['a', 'b', 'c'] }) ?? '', /seats 2 workers/);
   assert.equal(f.workers.length, 0);
@@ -303,7 +303,7 @@ test('a meeting says what the office’s rewritten prompts say, and seats the de
   });
   t.after(() => f.close());
   assert.equal(f.start({ rounds: 3, provider: undefined }), undefined);
-  assert.equal(f.prompts[0].text, `You are the Chair. Topic: Which cache should we use?{{nothing}}\n\nRound 1 of 3, proposing. Pitch it as the Chair, into ${path.join(f.cwd(), '.agent-office', 'meetings', f.room.state().current!.id, 'r1-1-chair.md')}.`);
+  assert.equal(f.prompts[0].text, `You are the Chair. Topic: Which cache should we use?{{nothing}}\n\nRound 1 of 3, proposing. Pitch it as the Chair, into ${path.join(f.cwd(), '.ai-office', 'meetings', f.room.state().current!.id, 'r1-1-chair.md')}.`);
   assert.deepEqual(f.workers.map((w) => [w.provider, w.model, w.effort]), Array(3).fill(['claude', 'sonnet', 'medium']));
   // A worker that ends its turn without its part is nudged in the office's words.
   const w = f.workers[0];

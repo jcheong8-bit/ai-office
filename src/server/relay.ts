@@ -9,14 +9,14 @@ import { SERVICE_HEADER } from './tunnel/wire.js';
 // browser's Host header (localhost:5173) says which worker server it's for. So teammates reach
 // every service through the one port their SSH key may already forward to, and only while
 // signed in to the office. On a Tailscale network it's https://<office>.ts.net:5173 instead, which
-// Tailscale Serve points at the office's port too (see tailnet.ts). `agent-office tunnel` opens
+// Tailscale Serve points at the office's port too (see tailnet.ts). `ai-office tunnel` opens
 // every worker's server on someone's computer by itself, and names the port in a header (tunnel/).
 
 /** Set on everything the office relays, so a server that proxies back to the office can't loop. */
-const RELAYED = 'x-agent-office-relay';
+const RELAYED = 'x-ai-office-relay';
 const LOOPBACK_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\]|[a-z0-9-]+\.localhost):(\d{1,5})$/i;
 
-/** "agent-office.tail1234.ts.net:5173" -> 5173, for the office's own name on the tailnet. */
+/** "ai-office.tail1234.ts.net:5173" -> 5173, for the office's own name on the tailnet. */
 function tailnetPort(host: string, tailnet: string | undefined): number {
   const i = host.lastIndexOf(':');
   return tailnet && i > 0 && host.slice(0, i).toLowerCase() === tailnet ? Number(host.slice(i + 1)) || 0 : 0;
@@ -120,11 +120,11 @@ function page(res: http.ServerResponse, status: number, title: string, body: str
     'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'",
     'x-frame-options': 'DENY',
   });
-  res.end(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Agent Office</title><style>${STYLE}</style></head><body><main><h1>${esc(title)}</h1>${body}</main>${script ? `<script>${script}</script>` : ''}</body></html>`);
+  res.end(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · AI Office</title><style>${STYLE}</style></head><body><main><h1>${esc(title)}</h1>${body}</main>${script ? `<script>${script}</script>` : ''}</body></html>`);
 }
 
 /** Where the sign-in form below posts; the office answers it on service tunnels only. */
-export const RELAY_LOGIN = '/__agent-office/login';
+export const RELAY_LOGIN = '/__ai-office/login';
 
 /** `opts` says which fields to ask for: a name when there are accounts, a password always. */
 export function signInPage(res: http.ServerResponse, port: number, opts: { accounts: boolean; shared: boolean }) {

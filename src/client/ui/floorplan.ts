@@ -5,7 +5,7 @@ import type { Net } from '../net';
 import { store } from '../state';
 import { h, openModal } from './dom';
 
-const COLOR_KEY = 'agent-office.signColor';
+const COLOR_KEY = 'ai-office.signColor';
 function lastColor(): string {
   try {
     return signColor(localStorage.getItem(COLOR_KEY));

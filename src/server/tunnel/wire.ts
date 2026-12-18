@@ -1,4 +1,4 @@
-// What `agent-office tunnel` and the office say to each other: the client asks which web servers
+// What `ai-office tunnel` and the office say to each other: the client asks which web servers
 // the workers are running (GET /api/services), listens on each one's port on its own computer, and
 // sends what arrives there to the office, which relays it to that server (relay.ts).
 
@@ -9,7 +9,7 @@ export const FORWARDS_PATH = '/api/services';
  * Names the worker's server a request is for. The client reaches the office at whatever address
  * the office has (an SSH tunnel, a domain, a tailnet), where the Host header can't always say.
  */
-export const SERVICE_HEADER = 'x-agent-office-service';
+export const SERVICE_HEADER = 'x-ai-office-service';
 
 /** A worker's web server, as the client shows it in its terminal. */
 export interface Forward {

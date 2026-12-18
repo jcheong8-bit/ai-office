@@ -2,55 +2,55 @@
 
 Back to the [README](../README.md).
 
-When the office runs on a server, the web servers its workers start (`npm run dev`, a preview build, `python -m http.server`) listen on that machine, not on yours. `agent-office tunnel` brings them to you: run it once on your own computer and leave it running, and whenever a worker starts a server, the same port opens on your computer. `http://localhost:5173` in your browser is the worker's `localhost:5173`. When the worker stops the server, the port closes again a few seconds later. There's no command per server, and nothing to restart when a new one shows up.
+When the office runs on a server, the web servers its workers start (`npm run dev`, a preview build, `python -m http.server`) listen on that machine, not on yours. `ai-office tunnel` brings them to you: run it once on your own computer and leave it running, and whenever a worker starts a server, the same port opens on your computer. `http://localhost:5173` in your browser is the worker's `localhost:5173`. When the worker stops the server, the port closes again a few seconds later. There's no command per server, and nothing to restart when a new one shows up.
 
 ```bash
-agent-office tunnel office@203.0.113.7
+ai-office tunnel office@203.0.113.7
 ```
 
 That's the SSH address **👥 Invite teammates** shows (on Railway, Fly.io and Dokploy it looks like `ssh://office@host:2222`). It opens the SSH tunnel to the office, opens the office in your browser, and then follows the workers:
 
 ```
-  🔌 agent-office tunnel
+  🔌 ai-office tunnel
 
   opening the tunnel to office@203.0.113.7…
   the office: http://localhost:4600 (over SSH to office@203.0.113.7)
 
   Every web server a worker starts opens on the same port here. Leave this running; Ctrl-C closes them all.
 
-  + http://localhost:5173  Vite App — vite --port 5173 (Byte on agent-office)
-  + http://localhost:3000  api — tsx watch src/server.ts (Mochi on agent-office)
+  + http://localhost:5173  Vite App — vite --port 5173 (Byte on ai-office)
+  + http://localhost:3000  api — tsx watch src/server.ts (Mochi on ai-office)
   - localhost:5173 closed: Byte stopped the server
 ```
 
 Already have the office open in a browser? Give it that address instead, and it leaves the way you get there alone:
 
 ```bash
-agent-office tunnel                              # http://localhost:4600: deploy/aws.sh open, or the ssh command, is running
-agent-office tunnel http://localhost:4601        # a tunnel on another port
-agent-office tunnel https://office.example.com   # an office on its own domain
-agent-office tunnel https://agent-office.tail1234.ts.net   # or on your tailnet
+ai-office tunnel                              # http://localhost:4600: deploy/aws.sh open, or the ssh command, is running
+ai-office tunnel http://localhost:4601        # a tunnel on another port
+ai-office tunnel https://office.example.com   # an office on its own domain
+ai-office tunnel https://ai-office.tail1234.ts.net   # or on your tailnet
 ```
 
 The **🌐 Services** board in the office shows the command for the way you came in, ready to copy.
 
 ## Getting the command
 
-It's part of `agent-office`, so it needs Node.js 20 or newer and the office installed on your computer (you don't have to run one there). To install without starting an office:
+It's part of `ai-office`, so it needs Node.js 20 or newer and the office installed on your computer (you don't have to run one there). To install without starting an office:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/install.sh | AGENT_OFFICE_INSTALL_ONLY=1 bash
+curl -fsSL https://raw.githubusercontent.com/jcheong8-bit/ai-office/main/install.sh | AGENT_OFFICE_INSTALL_ONLY=1 bash
 ```
 
 ```powershell
-$env:AGENT_OFFICE_INSTALL_ONLY = 1; irm https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/install.ps1 | iex
+$env:AGENT_OFFICE_INSTALL_ONLY = 1; irm https://raw.githubusercontent.com/jcheong8-bit/ai-office/main/install.ps1 | iex
 ```
 
 The office it talks to has to be new enough to list its workers' servers. If it isn't, the command says so: upgrade the office (**⬆️ Upgrade the office** in the **☰** menu, or the deploy script's `update`).
 
 ## Signing in
 
-It signs in the way a browser does. The first time, it asks for the office password (or your name and your own password, if you have an account) in the terminal. It keeps the session, not the password, in `~/.config/agent-office/tunnel.json`, which only you can read, so it doesn't ask again for two weeks. Delete that file to sign it out.
+It signs in the way a browser does. The first time, it asks for the office password (or your name and your own password, if you have an account) in the terminal. It keeps the session, not the password, in `~/.config/ai-office/tunnel.json`, which only you can read, so it doesn't ask again for two weeks. Delete that file to sign it out.
 
 For a script, set `AGENT_OFFICE_PASSWORD` (and `--name` or `AGENT_OFFICE_NAME` for an account).
 
@@ -66,7 +66,7 @@ For a script, set `AGENT_OFFICE_PASSWORD` (and `--name` or `AGENT_OFFICE_NAME` f
 ## Options
 
 ```
-agent-office tunnel [where] [options] [-- <ssh options>]
+ai-office tunnel [where] [options] [-- <ssh options>]
 
   -p, --port <n>          With an SSH address: the port the office gets on this computer
                           (default: the same as --office-port)
@@ -77,6 +77,6 @@ agent-office tunnel [where] [options] [-- <ssh options>]
       --insecure          Accept a certificate nobody vouches for (an office started with --self-signed)
 ```
 
-Everything after `--` goes to `ssh`, for a key that isn't your default one: `agent-office tunnel office@203.0.113.7 -- -i ~/.ssh/office`.
+Everything after `--` goes to `ssh`, for a key that isn't your default one: `ai-office tunnel office@203.0.113.7 -- -i ~/.ssh/office`.
 
 One server at a time still works, with nothing to install: click it on the **🌐 Services** board to copy an `ssh` command that opens just that one (*Reviewing what workers build* in the [AWS reference](aws.md)).

@@ -6,7 +6,7 @@ import { relayRequest, tunneledPort, tunneledService } from '../src/server/relay
 import type { ServiceInfo } from '../src/shared/protocol.js';
 
 const req = (host: string, extra: Record<string, string> = {}) => ({ headers: { host, ...extra } }) as unknown as http.IncomingMessage;
-const TAILNET = 'agent-office.tail1234.ts.net';
+const TAILNET = 'ai-office.tail1234.ts.net';
 
 test('a service tunnel names its port in the Host', () => {
   assert.equal(tunneledPort(req('localhost:5173'), 4600), 5173);
@@ -17,19 +17,19 @@ test('a service tunnel names its port in the Host', () => {
 
 test("on the tailnet, <office>.ts.net:<port> is that worker's server, and the office's own name isn't", () => {
   assert.equal(tunneledPort(req(`${TAILNET}:5173`), 4600, TAILNET), 5173);
-  assert.equal(tunneledPort(req(`AGENT-OFFICE.tail1234.ts.net:5173`), 4600, TAILNET), 5173);
+  assert.equal(tunneledPort(req(`AI-OFFICE.tail1234.ts.net:5173`), 4600, TAILNET), 5173);
   assert.equal(tunneledPort(req(TAILNET), 4600, TAILNET), undefined);
   // Another machine's name, or no tailnet at all.
   assert.equal(tunneledPort(req(`other.tail1234.ts.net:5173`), 4600, TAILNET), undefined);
   assert.equal(tunneledPort(req(`${TAILNET}:5173`), 4600), undefined);
   // Something the office relayed already never loops back.
-  assert.equal(tunneledPort(req(`${TAILNET}:5173`, { 'x-agent-office-relay': '1' }), 4600, TAILNET), undefined);
+  assert.equal(tunneledPort(req(`${TAILNET}:5173`, { 'x-ai-office-relay': '1' }), 4600, TAILNET), undefined);
 });
 
 test("the tunnel client names the port in a header, and never gets the office's own pages for it", () => {
   const svc = { port: 5173, host: '127.0.0.1' } as ServiceInfo;
   const lookup = (port: number) => (port === 5173 ? svc : port === 3000 ? 'gone' : undefined);
-  const named = (port: string, host = 'office.example.com', extra: Record<string, string> = {}) => tunneledService(req(host, { 'x-agent-office-service': port, ...extra }), 4600, undefined, lookup);
+  const named = (port: string, host = 'office.example.com', extra: Record<string, string> = {}) => tunneledService(req(host, { 'x-ai-office-service': port, ...extra }), 4600, undefined, lookup);
   // Whatever address the office was reached at, the header says which server.
   assert.deepEqual(named('5173'), { port: 5173, svc });
   assert.deepEqual(named('5173', 'localhost:4600'), { port: 5173, svc });
@@ -41,8 +41,8 @@ test("the tunnel client names the port in a header, and never gets the office's 
   assert.deepEqual(named('nope'), { port: 0, svc: 'gone' });
   assert.deepEqual(named('99999999'), { port: 0, svc: 'gone' });
   // A worker's page can't get to the office by saying the office relayed it already.
-  assert.deepEqual(named('5173', 'office.example.com', { 'x-agent-office-relay': '1' }), { port: 5173, svc });
-  assert.deepEqual(named('8080', 'localhost:4600', { 'x-agent-office-relay': '1' }), { port: 8080, svc: 'gone' });
+  assert.deepEqual(named('5173', 'office.example.com', { 'x-ai-office-relay': '1' }), { port: 5173, svc });
+  assert.deepEqual(named('8080', 'localhost:4600', { 'x-ai-office-relay': '1' }), { port: 8080, svc: 'gone' });
 
   // Without the header it goes by the Host, as a service tunnel does, and the office's own pages are its own.
   const hosted = (host: string) => tunneledService(req(host), 4600, undefined, lookup);

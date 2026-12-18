@@ -46,7 +46,7 @@ test('strips launch flags the office always sets itself', () => {
 });
 
 test('writes an isolated GROK_HOME with a helper that never reads transcripts', () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'agent-office-grok-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'ai-office-grok-'));
   try {
     const written = writeGrokHome(dir);
     assert.equal(written.home, path.join(dir, 'grok-home'));
@@ -54,7 +54,7 @@ test('writes an isolated GROK_HOME with a helper that never reads transcripts', 
     assert.match(source, /MAX = 64 \* 1024/);
     assert.match(source, /AGENT_OFFICE_HOOK_TOKEN/);
     assert.doesNotMatch(source, /readFile|readSync|createReadStream/);
-    const hooks = JSON.parse(readFileSync(path.join(written.home, 'hooks', 'agent-office.json'), 'utf8')) as { hooks: Record<string, unknown> };
+    const hooks = JSON.parse(readFileSync(path.join(written.home, 'hooks', 'ai-office.json'), 'utf8')) as { hooks: Record<string, unknown> };
     for (const event of GROK_HOOK_EVENTS) assert.ok(hooks.hooks[event]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -62,7 +62,7 @@ test('writes an isolated GROK_HOME with a helper that never reads transcripts', 
 });
 
 test('helper forwards only the bounded root event fields to the authenticated bridge', async () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'agent-office-grok-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'ai-office-grok-'));
   const received: { url?: string; authorization?: string; body?: unknown } = {};
   const server = createServer((req, res) => {
     const chunks: Buffer[] = [];

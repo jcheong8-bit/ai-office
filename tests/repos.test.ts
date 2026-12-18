@@ -85,7 +85,7 @@ interface Fixture {
 }
 
 function fixture(t: { after(fn: () => void): void }): Fixture {
-  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'agent-office-repos-')));
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'ai-office-repos-')));
   const bin = path.join(root, 'bin');
   mkdirSync(bin);
   const agent = path.join(bin, 'fake-agent');
@@ -123,7 +123,7 @@ function fixture(t: { after(fn: () => void): void }): Fixture {
 const events: WorkerEvents = { update() {}, remove() {}, data() {}, screen() {}, toast() {} };
 
 function manager(f: Fixture, t: { after(fn: () => void): void }): WorkerManager {
-  const data = path.join(f.a, '.agent-office');
+  const data = path.join(f.a, '.ai-office');
   mkdirSync(data, { recursive: true });
   const workers = new WorkerManager(f.a, data, f.agent, [], { url: 'http://127.0.0.1:1', token: '' }, events, new Ledger(data, { pauseHiring: false }, () => {}, () => {}));
   t.after(() => workers.shutdown());
@@ -150,11 +150,11 @@ test('a worker across repositories gets a workspace with a worktree of each on o
   assert.equal(typeof w, 'object', String(w));
   if (typeof w === 'string') return;
   const slug = w.worktree!.branch.replace(/^office\//, '');
-  const ws = path.join(f.a, '.agent-office', 'worktrees', slug);
-  assert.equal(w.worktree!.path, path.join('.agent-office', 'worktrees', slug, 'web'));
+  const ws = path.join(f.a, '.ai-office', 'worktrees', slug);
+  assert.equal(w.worktree!.path, path.join('.ai-office', 'worktrees', slug, 'web'));
   assert.deepEqual(w.repos!.map((r) => [r.floor, r.name, r.path, r.branch, r.from]), [
-    ['floor-api', 'api', path.join('.agent-office', 'worktrees', slug, 'api'), w.worktree!.branch, 'main'],
-    ['floor-admin', 'admin', path.join('.agent-office', 'worktrees', slug, 'admin'), w.worktree!.branch, 'main'],
+    ['floor-api', 'api', path.join('.ai-office', 'worktrees', slug, 'api'), w.worktree!.branch, 'main'],
+    ['floor-admin', 'admin', path.join('.ai-office', 'worktrees', slug, 'admin'), w.worktree!.branch, 'main'],
   ]);
   // Each is a worktree of its own repository, on the worker's branch.
   for (const [name, dir] of [['web', f.a], ['api', f.b], ['admin', f.c]]) {
@@ -200,7 +200,7 @@ test('hiring across repositories needs its own worktree and different repositori
   assert.match(String(failed), /^api: Could not create a git worktree/);
   await waitFor(() => git(f.a, 'branch', '--list', 'office/sprocket-0000'), (out) => out === '');
   assert.equal(git(f.a, 'branch', '--list', 'office/*'), before);
-  await waitFor(() => existsSync(path.join(f.a, '.agent-office', 'worktrees', 'sprocket-0000')), (there) => !there);
+  await waitFor(() => existsSync(path.join(f.a, '.ai-office', 'worktrees', 'sprocket-0000')), (there) => !there);
   assert.equal(git(f.b, 'branch', '--list', 'office/sprocket-0000'), 'office/sprocket-0000', "api's own branch stays");
 });
 
@@ -209,7 +209,7 @@ test('sending a worker across repositories home checks every worktree, and delet
   const workers = manager(f, t);
   const hire = () => workers.spawn('desk-1', 'Cody', undefined, true, 'agent', undefined, undefined, undefined, undefined, undefined, [source('floor-api', f.b)]) as WorkerInfo;
   const w = hire();
-  const ws = path.join(f.a, '.agent-office', 'worktrees', w.worktree!.branch.slice('office/'.length));
+  const ws = path.join(f.a, '.ai-office', 'worktrees', w.worktree!.branch.slice('office/'.length));
   writeFileSync(path.join(ws, 'api', 'server.js'), 'wip\n');
   const state = await workers.inspectWorktree(w.id);
   assert.deepEqual(state?.repos?.map((r) => [r.name, r.state.dirty]), [['web', 0], ['api', 1]]);
@@ -220,7 +220,7 @@ test('sending a worker across repositories home checks every worktree, and delet
   assert.ok(existsSync(path.join(ws, 'api', 'server.js')));
 
   const w2 = hire();
-  const ws2 = path.join(f.a, '.agent-office', 'worktrees', w2.worktree!.branch.slice('office/'.length));
+  const ws2 = path.join(f.a, '.ai-office', 'worktrees', w2.worktree!.branch.slice('office/'.length));
   const done = await workers.kill(w2.id, 'all');
   assert.match(done.note ?? '', /Deleted .*worktrees and branch office\/\S+ in web, api/);
   assert.equal(existsSync(ws2), false);
@@ -232,7 +232,7 @@ test('O opens a pull request in each repository with commits, and each one lists
   const f = fixture(t);
   const workers = manager(f, t);
   const w = workers.spawn('desk-1', 'Cody', 'Work on GitHub issue #12: "Sign in with passkeys".', true, 'agent', undefined, undefined, undefined, undefined, undefined, [source('floor-api', f.b), source('floor-admin', f.c)]) as WorkerInfo;
-  const ws = path.join(f.a, '.agent-office', 'worktrees', w.worktree!.branch.slice('office/'.length));
+  const ws = path.join(f.a, '.ai-office', 'worktrees', w.worktree!.branch.slice('office/'.length));
   await waitFor(() => workers.get(w.id)?.status, (s) => s !== 'starting');
   // Work in web and api; nothing in admin.
   for (const name of ['web', 'api']) {
@@ -275,7 +275,7 @@ test('O opens a pull request in each repository with commits, and each one lists
   assert.deepEqual(again.prs.map((p) => [p.repo, p.existed]), [['web', true], ['api', true], ['admin', false]]);
   for (const p of f.prs()) {
     assert.match(p.body, /One change across 3 repositories/);
-    assert.equal(p.body.split('agent-office:related').length, 3, 'one list, replaced rather than added again');
+    assert.equal(p.body.split('ai-office:related').length, 3, 'one list, replaced rather than added again');
   }
 });
 
@@ -328,11 +328,11 @@ test('prune leaves a workspace with worktrees in it alone, and lists the other r
   assert.equal(typeof web.create('pip-1', 'web'), 'object');
   assert.equal(typeof api.create('pip-1', 'api', f.a), 'object');
   const listed = await web.list();
-  assert.deepEqual(listed.worktrees.map((w) => [w.path, w.branch]), [[path.join('.agent-office', 'worktrees', 'pip-1', 'web'), 'office/pip-1']]);
+  assert.deepEqual(listed.worktrees.map((w) => [w.path, w.branch]), [[path.join('.ai-office', 'worktrees', 'pip-1', 'web'), 'office/pip-1']]);
   assert.deepEqual(listed.strays, []);
   const theirs = await api.list();
   assert.deepEqual(theirs.worktrees, []);
-  assert.deepEqual([...theirs.elsewhere], [['office/pip-1', path.join(f.a, '.agent-office', 'worktrees', 'pip-1', 'api')]]);
+  assert.deepEqual([...theirs.elsewhere], [['office/pip-1', path.join(f.a, '.ai-office', 'worktrees', 'pip-1', 'api')]]);
 });
 
 const pull = (number: number, state: string, headRefName: string, headRefOid?: string): GhPull => ({
@@ -344,8 +344,8 @@ const pull = (number: number, state: string, headRefName: string, headRefOid?: s
 test('a worker across repositories goes home once its pull requests have merged and none is open, on any floor', () => {
   const w: WorkerInfo = {
     id: 'pip', kind: 'agent', deskId: 'desk-1', name: 'Pip', color: '#fff', status: 'done', acked: true, createdBy: 't', createdAt: 0, cols: 80, rows: 24, viewers: [],
-    worktree: { path: '.agent-office/worktrees/pip-1/web', branch: 'office/pip-1', base: 'a' },
-    repos: [{ floor: 'api', name: 'api', dir: '/api', path: '.agent-office/worktrees/pip-1/api', branch: 'office/pip-1', base: 'b', pr: { number: 9, url: '' } }],
+    worktree: { path: '.ai-office/worktrees/pip-1/web', branch: 'office/pip-1', base: 'a' },
+    repos: [{ floor: 'api', name: 'api', dir: '/api', path: '.ai-office/worktrees/pip-1/api', branch: 'office/pip-1', base: 'b', pr: { number: 9, url: '' } }],
   };
   const web = [pull(3, 'MERGED', 'office/pip-1', 'h3')];
   const floors = (api: GhPull[] | undefined) => (id: string) => (id === 'api' ? api : undefined);

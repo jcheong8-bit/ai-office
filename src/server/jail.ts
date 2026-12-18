@@ -9,7 +9,7 @@ export const MAX_PRISONERS = 200;
  * A floor's dungeon (see MapPlan.sendHome): every worker sent home on a map that keeps them, for
  * good, first to last: locked up in the castle's cells, or adrift outside the station's airlock
  * (it's one list, so they're in whichever the building's map has). The map works out how far each has
- * wasted away from when it went; this only remembers who and when. Saved in .agent-office/jail.json.
+ * wasted away from when it went; this only remembers who and when. Saved in .ai-office/jail.json.
  */
 export class Jail {
   private prisoners: Prisoner[] = [];

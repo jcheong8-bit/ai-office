@@ -7,7 +7,7 @@ const PICTURE_EXT: Record<string, string> = { 'image/png': '.png', 'image/jpeg':
 
 /**
  * Files dropped or pasted into a worker's terminal from a browser (see shared/drops.ts), kept in
- * .agent-office/drops/<worker id>/ so the program there can open them by path. They go with the worker.
+ * .ai-office/drops/<worker id>/ so the program there can open them by path. They go with the worker.
  */
 export class DropStore {
   private dir: string;

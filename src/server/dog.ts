@@ -50,7 +50,7 @@ type Leg = Omit<DogState, 'name' | 'coat' | 'breed' | 'elapsed'> & { start: numb
  * A floor's dog. It naps under the desks of workers who are busy, trots after people for a while,
  * sniffs around and hangs out on the lounge rug. When a worker needs input it drops everything, runs
  * to that desk and barks (the browsers do the barking; see client/features/dog/world.ts). Its name is kept
- * in the floor's .agent-office/dog.json; its coat and breed come from the floor's id (see dogDefaults).
+ * in the floor's .ai-office/dog.json; its coat and breed come from the floor's id (see dogDefaults).
  */
 export class Dog {
   private name: string;
@@ -179,7 +179,7 @@ export class Dog {
     try {
       writeFileSync(this.file, JSON.stringify({ name: this.name, breed: this.breed, coat: this.coat }, null, 2), { mode: 0o600 });
     } catch (err) {
-      console.error(`agent-office: couldn't save the dog's name: ${(err as Error).message}`);
+      console.error(`ai-office: couldn't save the dog's name: ${(err as Error).message}`);
     }
   }
 

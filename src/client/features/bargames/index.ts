@@ -34,7 +34,7 @@ export interface BarGamesDeps {
 
 export function installBarGames(ctx: Ctx, deps: BarGamesDeps) {
   /** Your best round at each (points), kept in this browser. */
-  const THROW_KEY = 'agent-office.bargames';
+  const THROW_KEY = 'ai-office.bargames';
   const throwBests: Partial<Record<BarGame, number>> = (() => {
     try {
       const r = JSON.parse(localStorage.getItem(THROW_KEY) ?? '{}') as Record<string, unknown>;

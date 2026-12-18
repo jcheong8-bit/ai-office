@@ -1,4 +1,4 @@
-# Agent Office in a container, the way deploy/railway.sh runs it on Railway, deploy/fly.sh on Fly.io,
+# AI Office in a container, the way deploy/railway.sh runs it on Railway, deploy/fly.sh on Fly.io,
 # deploy/dokploy.sh on Dokploy and deploy/coolify.sh on Coolify. Any Docker host works the same way:
 # mount a volume at /data and publish port 22 (or the port in AGENT_OFFICE_SSHD_PORT, which
 # deploy/fly.sh sets to 2222).
@@ -10,7 +10,7 @@
 #
 # Build it from the repository root: docker build -f deploy/container/Dockerfile .
 FROM node:22-bookworm-slim AS build
-WORKDIR /opt/agent-office
+WORKDIR /opt/ai-office
 COPY package.json package-lock.json ./
 # No install scripts: `prepare` would build before the sources are here.
 RUN npm ci --ignore-scripts --no-audit --no-fund
@@ -34,7 +34,7 @@ RUN apt-get update \
   && apt-get update \
   && apt-get install -y --no-install-recommends gh \
   && rm -rf /var/lib/apt/lists/*
-COPY --from=build /opt/agent-office /opt/agent-office
-RUN /opt/agent-office/deploy/container/install.sh
+COPY --from=build /opt/ai-office /opt/ai-office
+RUN /opt/ai-office/deploy/container/install.sh
 EXPOSE 22
-ENTRYPOINT ["/usr/bin/tini", "--", "/opt/agent-office/deploy/container/start.sh"]
+ENTRYPOINT ["/usr/bin/tini", "--", "/opt/ai-office/deploy/container/start.sh"]

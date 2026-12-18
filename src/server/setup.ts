@@ -13,7 +13,7 @@ import { officeHome, type Config } from './config.js';
 // Setting up an office from its terminal: where projects are cloned, signing the GitHub CLI in, and
 // picking the first repositories to clone as floors. A new office walks you through it the first time
 // it starts in a terminal, so it opens on projects of your own instead of an empty building (or
-// whatever folder it happened to be started in). `agent-office setup` runs it again, or does it
+// whatever folder it happened to be started in). `ai-office setup` runs it again, or does it
 // without asking when given --projects / --project (deploy/provision.sh does).
 
 /** How many repositories a list shows; typing a word narrows it down. */
@@ -22,10 +22,10 @@ const SHOWN = 12;
 /** Folders people keep their code in, in the home folder: the first one that's there is the suggestion. */
 const CODE_FOLDERS = ['Workspace', 'workspace', 'Developer', 'code', 'Code', 'projects', 'Projects', 'repos', 'src', 'dev', 'git', 'GitHub', 'github'];
 
-const SETUP_HELP = `agent-office setup — pick where projects are cloned and which ones are floors
+const SETUP_HELP = `ai-office setup — pick where projects are cloned and which ones are floors
 
 Usage:
-  agent-office setup [--projects <dir>] [--project <owner/repo>]... [--home <dir>]
+  ai-office setup [--projects <dir>] [--project <owner/repo>]... [--home <dir>]
 
 In a terminal it walks you through it: the workspace folder new projects are cloned
 into, signing the GitHub CLI in, and picking repositories to clone as floors. Given
@@ -35,7 +35,7 @@ A new office runs this by itself the first time it starts in a terminal. Run it
 while the office is stopped; while it runs, use its elevator and ⚙️ Settings.
 
 Options:
-      --home <dir>        The office to set up (default ~/agent-office, env AGENT_OFFICE_HOME)
+      --home <dir>        The office to set up (default ~/ai-office, env AGENT_OFFICE_HOME)
       --projects <dir>    Clone new projects into <dir>/<owner>/<repo> from now on
       --project <repo>    Clone this repository (owner/name or a GitHub URL) as a floor.
                           Repeat it for more than one
@@ -62,7 +62,7 @@ export async function welcome(cfg: Config): Promise<void> {
   // --projects is the answer to the first question (the office applies it again as it starts).
   const folderGiven = !!cfg.projects && !building.setProjectsDir(cfg.projects, 'the command line');
   console.log(`
-  👋 Welcome to Agent Office!
+  👋 Welcome to AI Office!
 
   Every project is a floor of the building, and this one doesn't have any yet.
   Let's add your first: pick one of your GitHub repositories and the office
@@ -72,7 +72,7 @@ export async function welcome(cfg: Config): Promise<void> {
   console.log(building.list().length ? '\n  All set. Opening the office…' : '\n  Opening the office: its elevator asks for your first project.');
 }
 
-/** `agent-office setup …`: returns the exit code. */
+/** `ai-office setup …`: returns the exit code. */
 export async function setupCommand(argv: string[]): Promise<number> {
   let home = '';
   let projects = '';
@@ -82,7 +82,7 @@ export async function setupCommand(argv: string[]): Promise<number> {
     const value = () => {
       const v = argv[++i];
       if (v === undefined || v.startsWith('-')) {
-        console.error(`agent-office setup: ${a} needs a value`);
+        console.error(`ai-office setup: ${a} needs a value`);
         process.exit(2);
       }
       return v;
@@ -94,43 +94,43 @@ export async function setupCommand(argv: string[]): Promise<number> {
     else if (a === '--projects') projects = value();
     else if (a === '--project') repos.push(value());
     else {
-      console.error(`agent-office setup: unknown option ${a}\n`);
+      console.error(`ai-office setup: unknown option ${a}\n`);
       process.stderr.write(SETUP_HELP);
       return 2;
     }
   }
 
-  // The same office `agent-office` would start from here (see loadConfig).
+  // The same office `ai-office` would start from here (see loadConfig).
   const cwd = process.cwd();
   let dir = home || officeHome();
   let inProject = false;
-  if (!home && !process.env.AGENT_OFFICE_HOME && cwd !== dir && existsSync(path.join(cwd, '.agent-office', 'config.json'))) {
+  if (!home && !process.env.AGENT_OFFICE_HOME && cwd !== dir && existsSync(path.join(cwd, '.ai-office', 'config.json'))) {
     dir = cwd;
     inProject = true;
   }
-  const dataDir = path.join(dir, '.agent-office');
+  const dataDir = path.join(dir, '.ai-office');
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   if (await officeRunning(dataDir)) {
-    console.error(`agent-office setup: the office in ${tildify(dir)} is running. Add projects from its elevator, and pick the workspace folder in ⚙️ Settings.`);
+    console.error(`ai-office setup: the office in ${tildify(dir)} is running. Add projects from its elevator, and pick the workspace folder in ⚙️ Settings.`);
     return 1;
   }
-  const building = new Building(dataDir, inProject ? path.join(os.homedir(), 'agent-office') : dir, { terminal: true });
+  const building = new Building(dataDir, inProject ? path.join(os.homedir(), 'ai-office') : dir, { terminal: true });
 
   if (projects || repos.length || !interactive()) {
     if (!projects && !repos.length) {
-      console.error('agent-office setup: nothing to do without a terminal to ask in. Pass --projects <dir> and/or --project <owner/repo>.');
+      console.error('ai-office setup: nothing to do without a terminal to ask in. Pass --projects <dir> and/or --project <owner/repo>.');
       return 2;
     }
     let code = 0;
     if (projects) {
-      const err = building.setProjectsDir(projects, 'agent-office setup');
+      const err = building.setProjectsDir(projects, 'ai-office setup');
       if (err) {
-        console.error(`agent-office setup: --projects: ${err}`);
+        console.error(`ai-office setup: --projects: ${err}`);
         return 1;
       }
       console.log(`  📁 New projects are cloned into ${building.projectsDirState().dir}/<owner>/<repo>`);
     }
-    for (const repo of repos) if (!(await addFloor(building, repo, 'agent-office setup'))) code = 1;
+    for (const repo of repos) if (!(await addFloor(building, repo, 'ai-office setup'))) code = 1;
     return code;
   }
 
@@ -149,7 +149,7 @@ async function walkthrough(building: Building, dataDir: string, askFolder: boole
   if (askFolder) await pickFolder(building);
   const login = await githubLogin(dataDir);
   if (!login) {
-    console.log('\n  Add projects from the elevator in the office once gh is ready (or run `agent-office setup` again).');
+    console.log('\n  Add projects from the elevator in the office once gh is ready (or run `ai-office setup` again).');
     return;
   }
   await pickProjects(building, login);
@@ -318,7 +318,7 @@ function whoAmI(): string {
   try {
     return os.userInfo().username;
   } catch {
-    return 'agent-office setup';
+    return 'ai-office setup';
   }
 }
 

@@ -16,19 +16,19 @@ function fixture(t: { after(fn: () => void): void }, git: boolean) {
     mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
     writeFileSync(path.join(dir, file), text);
   };
-  put('README.md', '# Agent Office\n\nHello.\n');
+  put('README.md', '# AI Office\n\nHello.\n');
   put('docs/setup.markdown', '---\ntitle: "Getting set up"\n---\n\n# Not this one\n');
   put('docs/API.MD', 'Some intro\n\nThe API\n=======\n');
   put('src/index.ts', 'export {};\n');
   put('node_modules/dep/README.md', '# a dependency\n');
-  put('.agent-office/meetings/notes.md', '# office notes\n');
+  put('.ai-office/meetings/notes.md', '# office notes\n');
   put('ignored/secret.md', '# ignored\n');
   put('pic.png', 'not really a png');
   writeFileSync(path.join(root, 'outside.md'), '# outside\n');
   if (git) {
     const g = (...args: string[]) => execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
     g('init', '-q', '-b', 'main');
-    put('.gitignore', 'node_modules\nignored\n.agent-office/\n');
+    put('.gitignore', 'node_modules\nignored\n.ai-office/\n');
     g('add', 'README.md', 'docs', 'src', '.gitignore');
     g('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'init');
     // New and not ignored: still the project's.
@@ -47,7 +47,7 @@ test('the shelf is every Markdown file git counts as the project, with its title
       ['docs/API.MD', 'The API'],
       ['docs/setup.markdown', 'Getting set up'],
       ['NOTES.md', undefined],
-      ['README.md', 'Agent Office'],
+      ['README.md', 'AI Office'],
     ],
   );
   assert.ok(files.every((f) => f.size > 0 && f.mtime > 0));

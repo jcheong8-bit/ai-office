@@ -7,9 +7,9 @@ import path from 'node:path';
 import { Building, type FloorDef } from '../src/server/building.js';
 
 function office(t: { after(fn: () => void): void }) {
-  const root = mkdtempSync(path.join(tmpdir(), 'agent-office-building-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'ai-office-building-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const dataDir = path.join(root, '.agent-office');
+  const dataDir = path.join(root, '.ai-office');
   mkdirSync(dataDir);
   const floor = (id: string, palette: number): FloorDef => {
     const dir = path.join(root, 'acme', id);

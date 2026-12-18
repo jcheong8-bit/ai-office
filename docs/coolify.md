@@ -10,7 +10,7 @@ You need a **[Coolify](https://coolify.io) v4 server** with its API turned on, a
 - **HEAD pushed to a public repository.** Coolify builds from git, never from your files (see below).
 
 ```bash
-git clone https://github.com/AgentSystemLabs/agent-office && cd agent-office
+git clone https://github.com/jcheong8-bit/ai-office && cd ai-office
 export COOLIFY_API_TOKEN=<your token>
 deploy/coolify.sh up --url https://coolify.example.com --claude-token "$(claude setup-token)"
 ```
@@ -25,11 +25,11 @@ deploy/coolify.sh destroy   # delete the office, its volume and everything on it
 
 On Windows, run it from Git Bash or WSL, like the other deploy scripts.
 
-**Coolify builds pushed commits, from public repositories.** Coolify can't take an upload: it clones a repository, without signing in, and checks out one commit. So `up` and `update` pin the office to this checkout's HEAD, in the repository your branch pushes to (its upstream), or in `--repo` (a URL, or a remote's name) and `--branch`. Before they touch Coolify, they ask that repository for the branch the way Coolify will, with no credentials, and stop with the `git push` to run when the repository isn't public, the branch isn't there, or HEAD isn't on it. Your uncommitted changes aren't in the build; the script says so. A `git@github.com:` remote is cloned over `https://`. To deploy changes of your own, push them to a public fork and pass `--repo https://github.com/<you>/agent-office --branch <branch>` (each time, or make that your branch's upstream).
+**Coolify builds pushed commits, from public repositories.** Coolify can't take an upload: it clones a repository, without signing in, and checks out one commit. So `up` and `update` pin the office to this checkout's HEAD, in the repository your branch pushes to (its upstream), or in `--repo` (a URL, or a remote's name) and `--branch`. Before they touch Coolify, they ask that repository for the branch the way Coolify will, with no credentials, and stop with the `git push` to run when the repository isn't public, the branch isn't there, or HEAD isn't on it. Your uncommitted changes aren't in the build; the script says so. A `git@github.com:` remote is cloned over `https://`. To deploy changes of your own, push them to a public fork and pass `--repo https://github.com/<you>/ai-office --branch <branch>` (each time, or make that your branch's upstream).
 
 What `up` does, in about five minutes the first time:
 
-1. Creates an SSH key pair. It's kept in `~/.config/agent-office/coolify/<name>/`, with your Coolify's address and API token (readable only by you), so later commands need neither. The token is kept as the header curl reads from a file, so it never shows in `ps`.
+1. Creates an SSH key pair. It's kept in `~/.config/ai-office/coolify/<name>/`, with your Coolify's address and API token (readable only by you), so later commands need neither. The token is kept as the header curl reads from a file, so it never shows in `ps`.
 2. Creates a Coolify project named after the office, with one application, `office`, in its `production` environment: a public repository built with the Dockerfile build pack. It runs on Coolify's own server, or with `--server <name>` on another of Coolify's servers (when Coolify has more than one, you have to pick).
 3. Adds a **persistent storage on `/data`**: a Docker volume Coolify names after the application, like `x1y2z3…-data`. Everything the office keeps is on it (see below).
 4. Publishes the container's SSH on **port 2222 of the server** (a ports mapping, `2222:22`; pick another port with `--ssh-port`). That's the only way in: the application has no domain (`up` turns Coolify's generated domain off, and takes off any domain added later), so Coolify's proxy never routes to it, and the office itself is never on the internet.
@@ -48,14 +48,14 @@ The office listens on `127.0.0.1:4600` inside its container, and everyone reache
 
 | On the volume | What it holds |
 | --- | --- |
-| `/data/home/agent-office` | The office's own data: the password hash, accounts and invites, floors, chat, settings, arcade scores, each account's own Claude and GitHub sign-ins |
+| `/data/home/ai-office` | The office's own data: the password hash, accounts and invites, floors, chat, settings, arcade scores, each account's own Claude and GitHub sign-ins |
 | `/data/home/workspace` | The projects, cloned as `<owner>/<repo>`, with the workers' worktrees |
 | `/data/home/.local`, `.claude`, `.claude.json` | Claude Code itself, its sign-in, and the sessions workers resume |
 | `/data/home/.config/gh`, `.gitconfig` | The GitHub CLI's sign-in and git's name and email |
 | `/data/ssh` | The SSH host key, so ssh still trusts the office after a redeploy |
 | `/data/team` | Teammates' SSH keys, from **👥 Invite teammates** |
 
-`/data/home` is `agentoffice`'s home directory, so anything else a worker keeps in `~` is on the volume too. The rest of the container (the office's code in `/opt/agent-office`, anything installed system-wide) comes fresh from the image each time. A restart or deploy stops running workers; they come back at their desks when the office does. Because a port of the server is published, Coolify stops the old container before it starts the new one (it skips its rolling update), so two offices never share the volume.
+`/data/home` is `agentoffice`'s home directory, so anything else a worker keeps in `~` is on the volume too. The rest of the container (the office's code in `/opt/ai-office`, anything installed system-wide) comes fresh from the image each time. A restart or deploy stops running workers; they come back at their desks when the office does. Because a port of the server is published, Coolify stops the old container before it starts the new one (it skips its rolling update), so two offices never share the volume.
 
 **Inviting your team.** Teammates need neither a Coolify account nor this repo, just `ssh`. In the office, click **👥 Invite teammates** in the **☰** menu and type their GitHub username, or run `deploy/coolify.sh invite octocat`. Either way they get one command, like:
 
@@ -78,7 +78,7 @@ deploy/coolify.sh reset-password       # new password, shown once; signs everyon
 deploy/coolify.sh ssh | logs           # a shell in the container / follow the office's logs
 ```
 
-**Updating.** Pull the latest agent-office into your clone (or commit your own changes), push, and run `deploy/coolify.sh update`. It pins the application to the new HEAD, and Coolify builds it (or, when it has that commit's image already, just starts it again). **⬆️ Upgrade the office** in the **☰** menu is for servers set up with `deploy/provision.sh`: a container's code comes from its image. Automatic deploys on push are off, since the script pins the commit. Coolify's own **Redeploy** and **Restart** buttons work too, for the pinned commit.
+**Updating.** Pull the latest ai-office into your clone (or commit your own changes), push, and run `deploy/coolify.sh update`. It pins the application to the new HEAD, and Coolify builds it (or, when it has that commit's image already, just starts it again). **⬆️ Upgrade the office** in the **☰** menu is for servers set up with `deploy/provision.sh`: a container's code comes from its image. Automatic deploys on push are off, since the script pins the commit. Coolify's own **Redeploy** and **Restart** buttons work too, for the pinned commit.
 
 **Claude sign-in.** Pass `--claude-token "$(claude setup-token)"` (your Claude subscription) or `--anthropic-api-key <key>`; either becomes a runtime environment variable of the application. Or pass neither, and run `/login` in the first worker's terminal: that sign-in is kept on the volume.
 

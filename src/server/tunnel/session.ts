@@ -4,13 +4,13 @@ import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import type { Office } from './office.js';
 
-// Signing `agent-office tunnel` in to the office: with the session it kept from last time, or by
+// Signing `ai-office tunnel` in to the office: with the session it kept from last time, or by
 // asking for the password in the terminal. The session is what a browser's cookie is, good for two
 // weeks, and is kept in a file only this user can read, so the password is asked for once.
 
 /** Where the sessions are kept, one per office. */
 export function sessionsFile(): string {
-  return path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'agent-office', 'tunnel.json');
+  return path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'ai-office', 'tunnel.json');
 }
 
 function saved(): Record<string, string> {

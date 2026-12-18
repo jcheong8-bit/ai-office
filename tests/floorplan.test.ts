@@ -8,7 +8,7 @@ import { MAX_LABEL, SIGN_COLORS, cleanLabel, cleanPlan } from '../src/shared/flo
 import { BEANBAGS, DESKS, WING, WING_DESKS, beanbagsOut, builtDesks, nextFreeSeat } from '../src/shared/layout.js';
 
 function withDir(fn: (dir: string) => void) {
-  const dir = mkdtempSync(path.join(tmpdir(), 'agent-office-floorplan-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'ai-office-floorplan-'));
   try {
     fn(dir);
   } finally {

@@ -1,10 +1,10 @@
 {
-  "name": "agent-office",
+  "name": "ai-office",
   "version": "0.1.0",
-  "description": "A cartoon 3D multiplayer office where your team spawns Claude Code workers at desks, shares live terminals, talks over voice, and tracks GitHub issues and PRs.",
+  "description": "AI Office: your team's AI workers at desks — live terminals, chat, voice, and GitHub issues and PRs, in a 3D office and on your phone.",
   "type": "module",
   "bin": {
-    "agent-office": "bin/agent-office.js"
+    "ai-office": "bin/ai-office.js"
   },
   "imports": {
     "#tests/css": "./tests/support/css.mjs"
@@ -20,7 +20,7 @@
     "build:client": "vite build",
     "build:server": "tsc -p tsconfig.server.json",
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.client.json --noEmit",
-    "start": "node bin/agent-office.js",
+    "start": "node bin/ai-office.js",
     "prepare": "npm run build"
   },
   "engines": {

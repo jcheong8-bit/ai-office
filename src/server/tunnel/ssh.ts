@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import type { Office } from './office.js';
 
-// The SSH half of `agent-office tunnel office@<address>`: localhost:<port> here to the office's
+// The SSH half of `ai-office tunnel office@<address>`: localhost:<port> here to the office's
 // port on its machine, the one thing an invited key may forward to. Everything else the client
 // does goes through that one forward. A tunnel that drops (the laptop slept, the Wi-Fi changed)
 // is opened again.

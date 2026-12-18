@@ -128,7 +128,7 @@ const post = (p: string, body: unknown, headers: Record<string, string> = {}) =>
   fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body), redirect: 'manual' });
 
 before(async () => {
-  tmp = mkdtempSync(path.join(tmpdir(), 'agent-office-dispatch-'));
+  tmp = mkdtempSync(path.join(tmpdir(), 'ai-office-dispatch-'));
   const home = path.join(tmp, 'home');
   const project = path.join(tmp, 'project');
   const publicDir = path.join(tmp, 'public');

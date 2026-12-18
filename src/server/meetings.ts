@@ -194,7 +194,7 @@ export class MeetingRoom {
       startedAt: Date.now(),
       worktree,
       // Without git, the notes go with the floor's other state.
-      notes: worktree ? MEETING_NOTES_DIR : `.agent-office/meetings/${id}`,
+      notes: worktree ? MEETING_NOTES_DIR : `.ai-office/meetings/${id}`,
     };
     mkdirSync(path.join(this.cwd(m), m.notes), { recursive: true });
     const first = this.plan(m, 1, 1) ?? [];
@@ -420,7 +420,7 @@ export class MeetingRoom {
         },
       );
     } else if (m.worktree) {
-      void commitAll(cwd, `${m.title}\n\n${p.label} meeting in Agent Office, called by ${m.calledBy}. Output: ${m.output}`, m.notes).then(
+      void commitAll(cwd, `${m.title}\n\n${p.label} meeting in AI Office, called by ${m.calledBy}. Output: ${m.output}`, m.notes).then(
         (sha) => {
           m.commit = sha;
           this.changed();
@@ -461,7 +461,7 @@ export class MeetingRoom {
     // Kept with the floor's state already (keepNotes): the notes, and a review panel's review, which
     // is on the pull request now, go, so they don't count as work left behind.
     const cwd = this.cwd(m);
-    const own = path.resolve(this.dir, '.agent-office', 'worktrees') + path.sep;
+    const own = path.resolve(this.dir, '.ai-office', 'worktrees') + path.sep;
     for (const leftover of [m.notes, m.pattern === 'review' ? m.output : undefined]) {
       const abs = leftover && path.resolve(cwd, leftover);
       if (abs && abs.startsWith(own)) rmSync(abs, { recursive: true, force: true });

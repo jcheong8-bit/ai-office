@@ -5,7 +5,7 @@ The full story behind `deploy/railway.sh`. The short version is in the [README](
 You need the **Railway CLI 5 or newer, logged in** (`railway login`; update an older one with `railway upgrade` or `brew upgrade railway`), plus `ssh`, `curl`, Node.js and a clone of this repo:
 
 ```bash
-git clone https://github.com/AgentSystemLabs/agent-office && cd agent-office
+git clone https://github.com/jcheong8-bit/ai-office && cd ai-office
 deploy/railway.sh up --claude-token "$(claude setup-token)"
 ```
 
@@ -19,7 +19,7 @@ deploy/railway.sh destroy   # delete the project, its volume and everything on i
 
 What `up` does, in about five minutes the first time:
 
-1. Creates an SSH key pair (kept in `~/.config/agent-office/railway/<name>/`).
+1. Creates an SSH key pair (kept in `~/.config/ai-office/railway/<name>/`).
 2. Creates a Railway project named after the office, with one service, `office`. In more than one Railway workspace? Pick one with `--workspace <name>`.
 3. Adds a **volume on `/data`**. Everything the office keeps is on it (see below).
 4. Adds a **TCP proxy** in front of the container's port 22, something like `zephyr.proxy.rlwy.net:17738`. That's the only way in: the service never gets an HTTP domain, so the office itself is never on the internet.
@@ -33,14 +33,14 @@ The office listens on `127.0.0.1:4600` inside its container, and everyone reache
 
 | On the volume | What it holds |
 | --- | --- |
-| `/data/home/agent-office` | The office's own data: the password hash, accounts and invites, floors, chat, settings, arcade scores, each account's own Claude and GitHub sign-ins |
+| `/data/home/ai-office` | The office's own data: the password hash, accounts and invites, floors, chat, settings, arcade scores, each account's own Claude and GitHub sign-ins |
 | `/data/home/workspace` | The projects, cloned as `<owner>/<repo>`, with the workers' worktrees |
 | `/data/home/.local`, `.claude`, `.claude.json` | Claude Code itself, its sign-in, and the sessions workers resume |
 | `/data/home/.config/gh`, `.gitconfig` | The GitHub CLI's sign-in and git's name and email |
 | `/data/ssh` | The SSH host key, so ssh still trusts the office after a redeploy |
 | `/data/team` | Teammates' SSH keys, from **👥 Invite teammates** |
 
-`/data/home` is `agentoffice`'s home directory, so anything else a worker keeps in `~` is on the volume too. The rest of the container (the office's code in `/opt/agent-office`, anything installed system-wide) comes fresh from the image each time. A restart or redeploy stops running workers; they come back at their desks when the office does.
+`/data/home` is `agentoffice`'s home directory, so anything else a worker keeps in `~` is on the volume too. The rest of the container (the office's code in `/opt/ai-office`, anything installed system-wide) comes fresh from the image each time. A restart or redeploy stops running workers; they come back at their desks when the office does.
 
 **Inviting your team.** Teammates need neither a Railway account nor this repo, just `ssh`. In the office, click **👥 Invite teammates** in the **☰** menu and type their GitHub username, or run `deploy/railway.sh invite octocat`. Either way they get one command, like:
 
@@ -48,7 +48,7 @@ The office listens on `127.0.0.1:4600` inside its container, and everyone reache
 ssh -L 4600:localhost:4600 ssh://office@zephyr.proxy.rlwy.net:17738
 ```
 
-They leave it running, open http://localhost:4600 and sign in. Their keys log in as the `office` user, which can **only** forward to the office's port: no shell, no other ports, no `-R`. Railway's TCP proxy answers any IP, but sshd accepts only your key and invited keys, and never a password. **🌐 Services** tunnels to workers' web servers work the same way (`deploy/railway.sh service 5173` for you), and [`agent-office tunnel`](tunnel.md) opens every one of them on your computer by itself.
+They leave it running, open http://localhost:4600 and sign in. Their keys log in as the `office` user, which can **only** forward to the office's port: no shell, no other ports, no `-R`. Railway's TCP proxy answers any IP, but sshd accepts only your key and invited keys, and never a password. **🌐 Services** tunnels to workers' web servers work the same way (`deploy/railway.sh service 5173` for you), and [`ai-office tunnel`](tunnel.md) opens every one of them on your computer by itself.
 
 ```bash
 deploy/railway.sh open                 # tunnel + open the office in your browser
@@ -63,13 +63,13 @@ deploy/railway.sh reset-password       # new password, shown once; signs everyon
 deploy/railway.sh ssh | logs           # a shell in the container / follow the office's logs
 ```
 
-**Updating.** Pull the latest agent-office into your clone and run `deploy/railway.sh update`. **⬆️ Upgrade the office** in the **☰** menu is for servers set up with `deploy/provision.sh`: a container's code comes from its image.
+**Updating.** Pull the latest ai-office into your clone and run `deploy/railway.sh update`. **⬆️ Upgrade the office** in the **☰** menu is for servers set up with `deploy/provision.sh`: a container's code comes from its image.
 
 **Claude sign-in.** Pass `--claude-token "$(claude setup-token)"` (your Claude subscription) or `--anthropic-api-key <key>`; either becomes a variable on the service. Or pass neither, and run `/login` in the first worker's terminal: that sign-in is kept on the volume.
 
 **GitHub.** By default your local `gh auth token` signs the GitHub CLI in, in the office. Anyone who can use the office can use that token, so pass `--github-token <fine-grained token>` or `--no-github-token` if that's too much. Codex and OpenCode aren't in the image: add them to `deploy/container/Dockerfile` if you use them.
 
-**Other settings.** The office reads the same environment variables as anywhere else ([configuration](configuration.md)). Set them on the service from `~/.config/agent-office/railway/<name>/`, which is linked to it: `cd ~/.config/agent-office/railway/agent-office && railway variable set AGENT_OFFICE_CITY="Portland, Oregon"`. Setting a variable redeploys the office.
+**Other settings.** The office reads the same environment variables as anywhere else ([configuration](configuration.md)). Set them on the service from `~/.config/ai-office/railway/<name>/`, which is linked to it: `cd ~/.config/ai-office/railway/ai-office && railway variable set AGENT_OFFICE_CITY="Portland, Oregon"`. Setting a variable redeploys the office.
 
 **Cost.** Railway bills the container's CPU and memory while it runs, plus the volume. Nothing pauses by itself: `deploy/railway.sh destroy` is how to stop paying. It deletes the project with the volume and everything on it; the office stops at once, and Railway purges the project a couple of days later.
 

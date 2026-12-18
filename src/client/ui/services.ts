@@ -27,10 +27,10 @@ export function serviceTunnel(s: ServicesState, port: number, os: Os): string {
 
 /**
  * The command that opens every worker's server on someone's own computer by itself, as each one
- * starts (`agent-office tunnel`, src/server/tunnel/). It reaches the office the way this page did.
+ * starts (`ai-office tunnel`, src/server/tunnel/). It reaches the office the way this page did.
  */
 export function autoTunnel(origin = location.origin): string {
-  return origin === 'http://localhost:4600' ? 'agent-office tunnel' : `agent-office tunnel ${origin}`;
+  return origin === 'http://localhost:4600' ? 'ai-office tunnel' : `ai-office tunnel ${origin}`;
 }
 
 /** Whether the office is likely on another machine than this browser, so its workers' ports aren't already here. */
@@ -98,7 +98,7 @@ export function openServices() {
             'Run this on your computer and leave it running. Every server a worker starts opens on the same port there (',
             h('code', {}, 'localhost:5173'),
             ' is the worker’s), and closes when the worker stops it. It needs the ',
-            h('code', {}, 'agent-office'),
+            h('code', {}, 'ai-office'),
             ' command on your computer: the install line in the README.',
           ),
           h('div.cmd', {}, h('pre', {}, autoTunnel()), copyButton('Copy', () => autoTunnel())),

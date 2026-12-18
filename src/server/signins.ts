@@ -9,7 +9,7 @@ import type { SignInKind, SignInState, SignInsState } from '../shared/protocol.j
  * Everyone's own Claude and GitHub
  * --------------------------------
  * In an office with accounts, each person's workers run on that person's own Claude plan and
- * GitHub account. Every account gets a folder, .agent-office/homes/<id>/, holding its own Claude
+ * GitHub account. Every account gets a folder, .ai-office/homes/<id>/, holding its own Claude
  * config (CLAUDE_CONFIG_DIR), gh config (GH_CONFIG_DIR) and git config (GIT_CONFIG_GLOBAL), and
  * whatever runs for that account gets those in its environment in place of the office's: its
  * workers, and what the office does on GitHub when they click (comment, merge, open a PR). Nothing
@@ -264,7 +264,7 @@ export class SignIns {
       try {
         rmSync(home, { recursive: true, force: true });
       } catch (err) {
-        console.error(`agent-office: couldn't delete ${home}: ${(err as Error).message}`);
+        console.error(`ai-office: couldn't delete ${home}: ${(err as Error).message}`);
       }
     });
   }
@@ -341,7 +341,7 @@ export class SignIns {
     try {
       writeFileSync(path.join(this.home(id), 'signins.json'), JSON.stringify(s, null, 2), { mode: 0o600 });
     } catch (err) {
-      console.error(`agent-office: couldn't save ${id}'s sign-ins: ${(err as Error).message}`);
+      console.error(`ai-office: couldn't save ${id}'s sign-ins: ${(err as Error).message}`);
     }
   }
 
@@ -574,7 +574,7 @@ export class SignIns {
     try {
       writeFileSync(file, JSON.stringify(c, null, 2), { mode: 0o600 });
     } catch (err) {
-      console.error(`agent-office: couldn't write ${file}: ${(err as Error).message}`);
+      console.error(`ai-office: couldn't write ${file}: ${(err as Error).message}`);
     }
   }
 
@@ -604,7 +604,7 @@ export class SignIns {
     const base = this.base();
     const xdg = base.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
     const includes = base.GIT_CONFIG_GLOBAL ? [base.GIT_CONFIG_GLOBAL] : [path.join(xdg, 'git', 'config'), path.join(os.homedir(), '.gitconfig')];
-    const lines = ['# Written by Agent Office: git for this account, on top of the office machine’s own settings.', '[include]', ...includes.map((p) => `\tpath = ${quote(p)}`)];
+    const lines = ['# Written by AI Office: git for this account, on top of the office machine’s own settings.', '[include]', ...includes.map((p) => `\tpath = ${quote(p)}`)];
     if (this.gh) {
       for (const host of ['https://github.com', 'https://gist.github.com']) {
         lines.push(`[credential ${quote(host)}]`, '\thelper =', `\thelper = ${quote(`!'${this.gh.replace(/'/g, `'\\''`)}' auth git-credential`)}`);
@@ -617,7 +617,7 @@ export class SignIns {
       if (existsSync(file) && readFileSync(file, 'utf8') === text) return;
       writeFileSync(file, text, { mode: 0o600 });
     } catch (err) {
-      console.error(`agent-office: couldn't write ${file}: ${(err as Error).message}`);
+      console.error(`ai-office: couldn't write ${file}: ${(err as Error).message}`);
     }
   }
 }

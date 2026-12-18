@@ -15,8 +15,8 @@ interface Saved {
 
 /**
  * The building's map (the office, the castle, or one of your own), picked in ⚙️ Settings by anyone
- * and kept in .agent-office/map.json. Everyone's on the same one. Maps of your own are JSON files in
- * .agent-office/maps/ (see docs/maps.md), read again whenever someone looks at the list.
+ * and kept in .ai-office/map.json. Everyone's on the same one. Maps of your own are JSON files in
+ * .ai-office/maps/ (see docs/maps.md), read again whenever someone looks at the list.
  */
 export class Maps {
   private saved?: Saved;

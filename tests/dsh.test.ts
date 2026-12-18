@@ -190,8 +190,8 @@ type Fixture = {
 /** A temp floor with the fake agent, plus a `dsh` executable that runs it. */
 function fixture(): Fixture {
   // realpath: on macOS the temp dir is /var -> /private/var, and the agent reports its real cwd.
-  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'agent-office-dsh-')));
-  const data = path.join(root, '.agent-office');
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'ai-office-dsh-')));
+  const data = path.join(root, '.ai-office');
   const agent = path.join(root, 'fake-acp-agent.mjs');
   const dsh = path.join(root, 'dsh');
   const log = path.join(root, 'invocations.jsonl');

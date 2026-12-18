@@ -1,4 +1,4 @@
-// The web servers the workers are running, for `agent-office tunnel` (tunnel/), which opens each
+// The web servers the workers are running, for `ai-office tunnel` (tunnel/), which opens each
 // one on the computer it runs on.
 import type { Ctx } from '../../office/context.js';
 import { FORWARDS_PATH, type ForwardList } from '../../tunnel/wire.js';

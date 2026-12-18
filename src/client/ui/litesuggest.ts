@@ -5,7 +5,7 @@ import './litesuggest.css';
 import { h } from './dom';
 
 /** Said to stay in 3D: this browser isn't offered the 2D view again (it's in the ☰ menu). */
-const DECLINED_KEY = 'agent-office.lite-declined';
+const DECLINED_KEY = 'ai-office.lite-declined';
 
 /** A touch screen and no mouse: a phone or a tablet, which can't walk around the office anyway. */
 export function touchOnly(): boolean {

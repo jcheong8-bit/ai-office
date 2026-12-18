@@ -8,14 +8,14 @@ import { AGENT_PROVIDERS, PROVIDER_META } from '../shared/providers.js';
 import { MAX_WORKER_LIMIT, parseWorkerLimit } from './machine.js';
 
 export interface Config {
-  /** The office's own folder: the building's data lives in its .agent-office. */
+  /** The office's own folder: the building's data lives in its .ai-office. */
   dir: string;
   dataDir: string;
   /** Where new floors are cloned by default, as <projectsDir>/<owner>/<repo>. */
   projectsDir: string;
   /** --projects / AGENT_OFFICE_PROJECTS: picks the projects folder, as ⚙️ Settings in the office does. */
   projects?: string;
-  /** Started as `agent-office <dir>`: that checkout is a floor of its own (it's also `dir`). */
+  /** Started as `ai-office <dir>`: that checkout is a floor of its own (it's also `dir`). */
   project?: string;
   host: string;
   port: number;
@@ -44,7 +44,7 @@ export interface Config {
   deployScript?: string;
   /** Address teammates SSH-tunnel to (set by deploy/provision.sh); enables invites from the office. */
   publicHost?: string;
-  /** The office's name on a Tailscale network, e.g. agent-office.tail1234.ts.net (set by deploy/provision.sh --tailscale). */
+  /** The office's name on a Tailscale network, e.g. ai-office.tail1234.ts.net (set by deploy/provision.sh --tailscale). */
   tailnet?: string;
   /** Daily tracked Claude Code spend budget, USD. OpenCode/Codex/Grok/Muse spend is excluded. */
 
@@ -69,15 +69,15 @@ export interface RTCIceServerLike {
   credential?: string;
 }
 
-const HELP = `agent-office — a 3D office for your team and its ${AGENT_PROVIDERS.filter((p) => p !== 'custom').map((p) => PROVIDER_META[p].name).join(' / ')} workers
+const HELP = `ai-office — a 3D office for your team and its ${AGENT_PROVIDERS.filter((p) => p !== 'custom').map((p) => PROVIDER_META[p].name).join(' / ')} workers
 
 Usage:
-  agent-office [options]
-  agent-office [dir] [options]
-  agent-office setup [--projects <dir>] [--project <owner/repo>]...
-  agent-office prune [dir] [--dry-run] [--force]
-  agent-office accounts [list|invite|revoke|role|password] ...
-  agent-office tunnel [office@address | url]
+  ai-office [options]
+  ai-office [dir] [options]
+  ai-office setup [--projects <dir>] [--project <owner/repo>]...
+  ai-office prune [dir] [--dry-run] [--force]
+  ai-office accounts [list|invite|revoke|role|password] ...
+  ai-office tunnel [office@address | url]
 
 Runs the office. Every project is a floor of the building: ride the elevator,
 pick one of the repositories your \`gh\` login can see, and the office clones it
@@ -89,14 +89,14 @@ where projects are cloned, signing the GitHub CLI in, and your first project.
 
 Started from anywhere, the office keeps its data in --home. Given a [dir] (or
 started in a project where an office already ran), it keeps its data in
-<dir>/.agent-office as it always has, and that project starts out as a floor
+<dir>/.ai-office as it always has, and that project starts out as a floor
 (an admin can take it off in the elevator like any other).
 
 Commands:
   setup                   Pick the folder projects are cloned into and clone
                           projects as floors: a walkthrough in a terminal, or
                           just --projects / --project for scripts (see setup --help)
-  prune                   Remove leftover worker worktrees (.agent-office/worktrees/)
+  prune                   Remove leftover worker worktrees (.ai-office/worktrees/)
                           and their office/* branches. Anything with uncommitted
                           changes or unpushed commits is kept unless --force is given.
   accounts                Invite, list and revoke people's own accounts, and switch
@@ -107,16 +107,16 @@ Commands:
 
 Options:
       --home <dir>        Where the office keeps its data when no [dir] is given
-                          (default ~/agent-office, env AGENT_OFFICE_HOME)
+                          (default ~/ai-office, env AGENT_OFFICE_HOME)
       --projects <dir>    Where new floors are cloned, as <dir>/<owner>/<repo>
-                          (default ~/agent-office, env AGENT_OFFICE_PROJECTS).
+                          (default ~/ai-office, env AGENT_OFFICE_PROJECTS).
                           Also settable from ⚙️ Settings in the office
   -p, --port <n>          Port to listen on (default 4600, env PORT)
   -H, --host <addr>       Address to bind (default 127.0.0.1: only this machine).
                           0.0.0.0 lets other computers on your network in
       --password <pw>     Office password (env AGENT_OFFICE_PASSWORD).
                           Without one, a random password is generated once and
-                          saved in <dir>/.agent-office/config.json
+                          saved in <dir>/.ai-office/config.json
       --claim-token <t>   Show the generated password exactly once, at /claim?t=<t>
                           (env AGENT_OFFICE_CLAIM_TOKEN). After that only a hash
                           is kept and the password is never displayed again.
@@ -174,7 +174,7 @@ Voice and screen sharing need a secure context: use https (a reverse proxy,
 function takeValue(args: string[], i: number, flag: string): string {
   const v = args[i + 1];
   if (v === undefined || v.startsWith('--')) {
-    console.error(`agent-office: ${flag} needs a value`);
+    console.error(`ai-office: ${flag} needs a value`);
     process.exit(2);
   }
   return v;
@@ -195,13 +195,13 @@ function parseTurn(url: string): RTCIceServerLike {
   return { urls: url };
 }
 
-/** Where the office lives when it isn't started in a project: ~/agent-office, or $AGENT_OFFICE_HOME. */
+/** Where the office lives when it isn't started in a project: ~/ai-office, or $AGENT_OFFICE_HOME. */
 export function officeHome(): string {
-  return path.resolve(process.env.AGENT_OFFICE_HOME || path.join(os.homedir(), 'agent-office'));
+  return path.resolve(process.env.AGENT_OFFICE_HOME || path.join(os.homedir(), 'ai-office'));
 }
 
 /** Keep the office's own data (or another `entry` it writes into the project) out of git without touching the project's .gitignore. */
-export function excludeFromGit(dir: string, entry = '.agent-office/') {
+export function excludeFromGit(dir: string, entry = '.ai-office/') {
   try {
     const gitDir = execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     const exclude = path.resolve(dir, gitDir, 'info', 'exclude');
@@ -328,7 +328,7 @@ export function loadConfig(argv: string[]): Config {
         break;
       default:
         if (a.startsWith('-')) {
-          console.error(`agent-office: unknown option ${a}\n`);
+          console.error(`ai-office: unknown option ${a}\n`);
           process.stderr.write(HELP);
           process.exit(2);
         }
@@ -339,35 +339,35 @@ export function loadConfig(argv: string[]): Config {
   // An office already runs in this project (started here before there were floors): carry on with
   // it, its workers and its password, rather than open an empty building somewhere else.
   const cwd = process.cwd();
-  if (!project && !homeGiven && cwd !== home && existsSync(path.join(cwd, '.agent-office', 'config.json'))) project = cwd;
+  if (!project && !homeGiven && cwd !== home && existsSync(path.join(cwd, '.ai-office', 'config.json'))) project = cwd;
   if (project && !existsSync(project)) {
-    console.error(`agent-office: directory not found: ${project}`);
+    console.error(`ai-office: directory not found: ${project}`);
     process.exit(2);
   }
   const dir = project || home;
   // New floors go next to the office's data when it has a home of its own, and never into a project.
-  const projectsDir = project ? path.join(os.homedir(), 'agent-office') : home;
+  const projectsDir = project ? path.join(os.homedir(), 'ai-office') : home;
   if (!Number.isInteger(port) || port <= 0 || port > 65535) {
-    console.error('agent-office: invalid --port');
+    console.error('ai-office: invalid --port');
     process.exit(2);
   }
   const budgetUsd = budget ? Number(budget.replace(/^\$/, '')) : undefined;
   if (budgetUsd !== undefined && !(budgetUsd > 0)) {
-    console.error('agent-office: --budget needs an amount in dollars, e.g. --budget 20');
+    console.error('ai-office: --budget needs an amount in dollars, e.g. --budget 20');
     process.exit(2);
   }
   const workerLimit = maxWorkers ? parseWorkerLimit(maxWorkers) : undefined;
   if (maxWorkers && workerLimit === undefined) {
-    console.error(`agent-office: --max-workers needs a whole number from 1 to ${MAX_WORKER_LIMIT}, e.g. --max-workers 6`);
+    console.error(`ai-office: --max-workers needs a whole number from 1 to ${MAX_WORKER_LIMIT}, e.g. --max-workers 6`);
     process.exit(2);
   }
   weather = weather.trim().toLowerCase();
   if (weather && !(WEATHERS as readonly string[]).includes(weather)) {
-    console.error(`agent-office: --weather is one of ${WEATHERS.join(', ')}`);
+    console.error(`ai-office: --weather is one of ${WEATHERS.join(', ')}`);
     process.exit(2);
   }
 
-  const dataDir = path.join(dir, '.agent-office');
+  const dataDir = path.join(dir, '.ai-office');
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   if (project) excludeFromGit(dir);
 
@@ -389,7 +389,7 @@ export function loadConfig(argv: string[]): Config {
     delete stored.verifier;
     delete stored.claimedAt;
     save();
-    console.log('agent-office: password forgotten — a new one is generated on the next start');
+    console.log('ai-office: password forgotten — a new one is generated on the next start');
     process.exit(0);
   }
 
@@ -416,7 +416,7 @@ export function loadConfig(argv: string[]): Config {
   let tls: Config['tls'];
   if (tlsCert || tlsKey) {
     if (!tlsCert || !tlsKey) {
-      console.error('agent-office: --tls-cert and --tls-key go together');
+      console.error('ai-office: --tls-cert and --tls-key go together');
       process.exit(2);
     }
     tls = { cert: readFileSync(tlsCert, 'utf8'), key: readFileSync(tlsKey, 'utf8') };
@@ -476,7 +476,7 @@ export async function ensureSelfSigned(cfg: Config): Promise<void> {
   }
   const selfsigned = await import('selfsigned');
   const gen = (selfsigned as any).generate ?? (selfsigned as any).default?.generate;
-  const pems = await gen([{ name: 'commonName', value: 'agent-office' }], { days: 825, keySize: 2048 });
+  const pems = await gen([{ name: 'commonName', value: 'ai-office' }], { days: 825, keySize: 2048 });
   writeFileSync(certPath, pems.cert, { mode: 0o600 });
   writeFileSync(keyPath, pems.private, { mode: 0o600 });
   cfg.tls = { cert: pems.cert, key: pems.private };

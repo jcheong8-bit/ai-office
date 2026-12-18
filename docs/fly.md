@@ -5,7 +5,7 @@ The full story behind `deploy/fly.sh`. The short version is in the [README](../R
 You need an up-to-date **flyctl, logged in** (`fly auth login`; [install it](https://fly.io/docs/flyctl/install/) with `brew install flyctl` or `curl -L https://fly.io/install.sh | sh`, and update an old one with `fly version upgrade`), plus `ssh`, `curl`, Node.js and a clone of this repo:
 
 ```bash
-git clone https://github.com/AgentSystemLabs/agent-office && cd agent-office
+git clone https://github.com/jcheong8-bit/ai-office && cd ai-office
 deploy/fly.sh up --claude-token "$(claude setup-token)"
 ```
 
@@ -19,8 +19,8 @@ deploy/fly.sh destroy   # delete the app, its volume and everything on it (asks 
 
 What `up` does, in a few minutes the first time:
 
-1. Creates an SSH key pair (kept in `~/.config/agent-office/fly/<name>/`).
-2. Creates a Fly app named after the office with a random suffix, like `agent-office-3f9a1c` (app names are unique across all of Fly.io; pick your own with `--app`). In more than one Fly organization? Pick one with `--org <slug>`.
+1. Creates an SSH key pair (kept in `~/.config/ai-office/fly/<name>/`).
+2. Creates a Fly app named after the office with a random suffix, like `ai-office-3f9a1c` (app names are unique across all of Fly.io; pick your own with `--app`). In more than one Fly organization? Pick one with `--org <slug>`.
 3. Adds a **50 GB volume on `/data`** (`--disk` for another size) in the Fly region nearest you (`--region` for another; `fly platform regions` lists them). Everything the office keeps is on it (see below).
 4. Gives the app a **dedicated IPv4 address**, with SSH on a random port, something like `137.66.12.34:31337`. That's the only way in. The app has no HTTP service, so nothing answers on `<app>.fly.dev`, and the office itself is never on the internet. The address is dedicated because Fly's shared IPv4 addresses only carry HTTP and TLS.
 5. Builds this checkout with [`deploy/container/Dockerfile`](../deploy/container/Dockerfile) on Fly's remote builder: the same image as on [Railway](railway.md), with Node 22, git, the GitHub CLI, build tools and sshd. **Claude Code** is installed onto the volume the first time the office starts, so it keeps updating itself. It runs on one machine, a `shared-cpu-4x` with 8 GB (`--vm-size` and `--memory` change it). Fly never stops it for being idle, and its restart policy is *always*, so a crash brings it straight back.
@@ -33,14 +33,14 @@ The office listens on `127.0.0.1:4600` in its machine, and everyone reaches it t
 
 | On the volume | What it holds |
 | --- | --- |
-| `/data/home/agent-office` | The office's own data: the password hash, accounts and invites, floors, chat, settings, arcade scores, each account's own Claude and GitHub sign-ins |
+| `/data/home/ai-office` | The office's own data: the password hash, accounts and invites, floors, chat, settings, arcade scores, each account's own Claude and GitHub sign-ins |
 | `/data/home/workspace` | The projects, cloned as `<owner>/<repo>`, with the workers' worktrees |
 | `/data/home/.local`, `.claude`, `.claude.json` | Claude Code itself, its sign-in, and the sessions workers resume |
 | `/data/home/.config/gh`, `.gitconfig` | The GitHub CLI's sign-in and git's name and email |
 | `/data/ssh` | The SSH host key, so ssh still trusts the office after a redeploy |
 | `/data/team` | Teammates' SSH keys, from **👥 Invite teammates** |
 
-`/data/home` is `agentoffice`'s home directory, so anything else a worker keeps in `~` is on the volume too. The rest of the machine (the office's code in `/opt/agent-office`, anything installed system-wide) comes fresh from the image each time. A restart or redeploy stops running workers; they come back at their desks when the office does. Fly also snapshots the volume every day and keeps the last five days of snapshots (`fly volumes snapshots list -a <app> <volume-id>`; `fly volumes list -a <app>` shows the ID).
+`/data/home` is `agentoffice`'s home directory, so anything else a worker keeps in `~` is on the volume too. The rest of the machine (the office's code in `/opt/ai-office`, anything installed system-wide) comes fresh from the image each time. A restart or redeploy stops running workers; they come back at their desks when the office does. Fly also snapshots the volume every day and keeps the last five days of snapshots (`fly volumes snapshots list -a <app> <volume-id>`; `fly volumes list -a <app>` shows the ID).
 
 **Inviting your team.** Teammates need neither a Fly account nor this repo, just `ssh`. In the office, click **👥 Invite teammates** in the **☰** menu and type their GitHub username, or run `deploy/fly.sh invite octocat`. Either way they get one command, like:
 
@@ -48,7 +48,7 @@ The office listens on `127.0.0.1:4600` in its machine, and everyone reaches it t
 ssh -L 4600:localhost:4600 ssh://office@137.66.12.34:31337
 ```
 
-They leave it running, open http://localhost:4600 and sign in. Their keys log in as the `office` user, which can **only** forward to the office's port: no shell, no other ports, no `-R`. The address answers any IP, but sshd accepts only your key and invited keys, and never a password. **🌐 Services** tunnels to workers' web servers work the same way (`deploy/fly.sh service 5173` for you), and [`agent-office tunnel`](tunnel.md) opens every one of them on your computer by itself.
+They leave it running, open http://localhost:4600 and sign in. Their keys log in as the `office` user, which can **only** forward to the office's port: no shell, no other ports, no `-R`. The address answers any IP, but sshd accepts only your key and invited keys, and never a password. **🌐 Services** tunnels to workers' web servers work the same way (`deploy/fly.sh service 5173` for you), and [`ai-office tunnel`](tunnel.md) opens every one of them on your computer by itself.
 
 ```bash
 deploy/fly.sh open                    # tunnel + open the office in your browser
@@ -66,7 +66,7 @@ deploy/fly.sh reset-password          # new password, shown once; signs everyone
 deploy/fly.sh ssh | logs              # a shell in the machine / follow the office's logs
 ```
 
-**Updating.** Pull the latest agent-office into your clone and run `deploy/fly.sh update`. **⬆️ Upgrade the office** in the **☰** menu is for servers set up with `deploy/provision.sh`: a Fly machine's code comes from its image.
+**Updating.** Pull the latest ai-office into your clone and run `deploy/fly.sh update`. **⬆️ Upgrade the office** in the **☰** menu is for servers set up with `deploy/provision.sh`: a Fly machine's code comes from its image.
 
 **Machine size.** A `shared-cpu-4x` with 8 GB is plenty for a few workers. Shared CPUs are made for bursts, though, and Fly slows one down that stays busy for long. If workers build and test all day, move to dedicated CPUs: `deploy/fly.sh resize performance-2x` (memory stays, unless you add it: `resize performance-4x 16gb`). `fly platform vm-sizes` lists the sizes. The volume can grow too, never shrink: `fly volumes extend -a <app> <volume-id> -s 100`.
 
@@ -76,7 +76,7 @@ deploy/fly.sh ssh | logs              # a shell in the machine / follow the offi
 
 **GitHub.** By default your local `gh auth token` signs the GitHub CLI in, in the office. Anyone who can use the office can use that token, so pass `--github-token <fine-grained token>` or `--no-github-token` if that's too much. Codex and OpenCode aren't in the image: add them to `deploy/container/Dockerfile` if you use them.
 
-**Other settings.** The office reads the same environment variables as anywhere else ([configuration](configuration.md)). Set them as secrets on the app: `fly secrets set -a <app> AGENT_OFFICE_CITY="Portland, Oregon"`. That restarts the machine. Don't edit the `fly.toml` in `~/.config/agent-office/fly/<name>/`, because `deploy/fly.sh` writes it again before every deploy.
+**Other settings.** The office reads the same environment variables as anywhere else ([configuration](configuration.md)). Set them as secrets on the app: `fly secrets set -a <app> AGENT_OFFICE_CITY="Portland, Oregon"`. That restarts the machine. Don't edit the `fly.toml` in `~/.config/ai-office/fly/<name>/`, because `deploy/fly.sh` writes it again before every deploy.
 
 **Cost.** Fly bills the machine by the second while it runs, plus the volume, the dedicated IPv4 address and the volume's snapshots. Nothing pauses by itself: `deploy/fly.sh pause` stops the machine's share, and `deploy/fly.sh destroy` stops all of it. Destroying deletes the app with its machine, volume and address, and everything on them.
 

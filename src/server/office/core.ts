@@ -41,7 +41,7 @@ export function createCore(ctx: Ctx, cfg: Config, publicDir: string): Core {
   const building = new Building(cfg.dataDir, cfg.projectsDir);
   if (cfg.projects) {
     const err = building.setProjectsDir(cfg.projects, 'the command line');
-    if (err) console.error(`agent-office: --projects: ${err}`);
+    if (err) console.error(`ai-office: --projects: ${err}`);
   }
   const floors = new Map<string, Floor>();
   return { cfg, publicDir, accounts, auth, clients, chat, highScores, arcade, officeName, models, building, floors };

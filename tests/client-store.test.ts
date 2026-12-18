@@ -149,7 +149,7 @@ test('each message leaves the fields it always has', () => {
   assert.equal(store.floor, 'f1');
   assert.deepEqual([...store.workers.keys()], ['f1-w1']);
   assert.equal(store.carOf('p-b')?.seat, 'driver');
-  assert.equal(storage.get('agent-office.floor'), 'f1');
+  assert.equal(storage.get('ai-office.floor'), 'f1');
   // A screen that changes size starts over.
   store.apply(msg({ t: 'screen', workerId: 'f1-w1', cols: 80, rows: 24, lines: { 1: [['a', 1, -1, 0]] }, full: true, cursor: [1, 1] }));
   store.apply(msg({ t: 'screen', workerId: 'f1-w1', cols: 80, rows: 24, lines: { 2: [['b', 1, -1, 0]] }, full: false, cursor: [2, 2] }));
@@ -205,11 +205,11 @@ test('a listener sees the store as it was when its topic fired', () => {
 
 test('what the browser remembers keeps its keys and shapes', () => {
   state.saveProfile({ name: 'Ann', color: '#fff' });
-  assert.deepEqual(JSON.parse(storage.get('agent-office.profile')!), { name: 'Ann', color: '#fff' });
+  assert.deepEqual(JSON.parse(storage.get('ai-office.profile')!), { name: 'Ann', color: '#fff' });
   assert.deepEqual(state.loadProfile(), { name: 'Ann', color: '#fff', look: undefined });
   state.rememberSpot({ floor: 'f1', name: 'F', x: 1, y: 2, z: 3, facing: 4 });
   assert.deepEqual(state.lastSpot(), { floor: 'f1', name: 'F', x: 1, y: 2, z: 3, facing: 4 });
-  assert.ok(storage.has('agent-office.spot'));
+  assert.ok(storage.has('ai-office.spot'));
   const settings = state.loadSettings();
   assert.deepEqual(settings, { view: 'first', volume: 0.7, muted: false, music: 0.5, musicMuted: false, pageTurns: true, pushToTalk: false, notify: true, needsYouSound: 'once', hud: state.HUD_DEFAULTS, pins: [] });
   state.saveSettings({ ...settings, volume: 2, view: 'third', needsYouSound: 'remind' });

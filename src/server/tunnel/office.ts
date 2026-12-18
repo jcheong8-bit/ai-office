@@ -13,7 +13,7 @@ interface Answer {
   body: string;
 }
 
-/** The office as `agent-office tunnel` reaches it: through an SSH tunnel on localhost, or at its own address. */
+/** The office as `ai-office tunnel` reaches it: through an SSH tunnel on localhost, or at its own address. */
 export class Office {
   readonly secure: boolean;
   readonly hostname: string;

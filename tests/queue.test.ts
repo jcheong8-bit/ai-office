@@ -20,7 +20,7 @@ function fixture(defaultProvider: AgentProvider = 'claude') {
         id, deskId, kind, provider, model, effort, prompt, name: 'Test',
         color: '#ffffff', status: 'working', acked: false, createdBy: by,
         createdAt: Date.now(), cols: 80, rows: 24, viewers: [], viewerIds: [],
-        worktree: worktree ? { path: `.agent-office/worktrees/${id}`, branch: `office/${id}`, base: 'abc' } : undefined,
+        worktree: worktree ? { path: `.ai-office/worktrees/${id}`, branch: `office/${id}`, base: 'abc' } : undefined,
       };
       workers.push(worker);
       return worker;

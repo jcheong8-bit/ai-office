@@ -95,7 +95,7 @@ function shellQuote(value: string): string {
 /** Write the self-contained helper invoked by Grok's command hooks. */
 export function writeGrokHook(dataDir: string): string {
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
-  const file = path.join(dataDir, 'agent-office-grok-hook.cjs');
+  const file = path.join(dataDir, 'ai-office-grok-hook.cjs');
   writeFileSync(file, GROK_HOOK_SOURCE, { mode: 0o600 });
   chmodSync(file, 0o600);
   return file;
@@ -115,7 +115,7 @@ export function writeGrokHome(dataDir: string): { home: string; hook: string; so
     const command = [process.execPath, hook, event].map(shellQuote).join(' ');
     hooks[event] = [{ hooks: [{ type: 'command', command, timeout: 3 }] }];
   }
-  writeFileSync(path.join(hooksDir, 'agent-office.json'), JSON.stringify({ hooks }, null, 2), { mode: 0o600 });
+  writeFileSync(path.join(hooksDir, 'ai-office.json'), JSON.stringify({ hooks }, null, 2), { mode: 0o600 });
   return { home, hook, socket: path.join(dataDir, 'grok-leader.sock') };
 }
 

@@ -11,7 +11,7 @@ function peer(x: number, z: number, floor?: string, y = 0): PeerInfo {
 
 test("the roof's corner over the meeting room is a tall table, not the meeting room", () => {
   const t = ROOF_TABLES.find((t) => t.x > 9 && t.z > 8)!;
-  assert.equal(whereabouts(peer(t.x + 0.7, t.z, 'agent-office')), '🤝 in the meeting room');
+  assert.equal(whereabouts(peer(t.x + 0.7, t.z, 'ai-office')), '🤝 in the meeting room');
   assert.equal(whereabouts(peer(t.x + 0.7, t.z, ROOF)), '🕯️ at a tall table');
 });
 
@@ -23,6 +23,6 @@ test('up on the roof, the dance floor and the bar have their own words, and the 
 });
 
 test('someone on the 2D view is on the 2D view, unless they have something open', () => {
-  assert.equal(whereabouts({ ...peer(0, 0, 'agent-office'), lite: true }), '📱 on the 2D view');
-  assert.equal(whereabouts({ ...peer(0, 0, 'agent-office'), lite: true, doing: "💻 in Pixel's terminal" }), "💻 in Pixel's terminal");
+  assert.equal(whereabouts({ ...peer(0, 0, 'ai-office'), lite: true }), '📱 on the 2D view');
+  assert.equal(whereabouts({ ...peer(0, 0, 'ai-office'), lite: true, doing: "💻 in Pixel's terminal" }), "💻 in Pixel's terminal");
 });

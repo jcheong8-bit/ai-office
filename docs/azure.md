@@ -5,7 +5,7 @@ The full story behind `deploy/azure.sh`. The short version is in the [README](..
 It's the Azure twin of [`deploy/aws.sh`](aws.md): the same commands, the same [`deploy/provision.sh`](../deploy/provision.sh) on the machine, and the same rule that the office is only ever reached through an SSH tunnel. If you have the Azure CLI signed in (`az login`), one command gives you your own office on an Azure VM:
 
 ```bash
-git clone https://github.com/AgentSystemLabs/agent-office && cd agent-office
+git clone https://github.com/jcheong8-bit/ai-office && cd ai-office
 deploy/azure.sh up
 ```
 
@@ -21,12 +21,12 @@ deploy/azure.sh destroy   # delete the office's resource group and everything in
 What `up` does, in a few minutes:
 
 1. Checks that the VM size is offered to your subscription in the region, before it creates anything.
-2. Creates a resource group of its own, `agent-office`, tagged `agent-office=agent-office`. Everything else goes in it, so `destroy` is one `az group delete`. The script won't use or delete a group it didn't make (one without that tag).
-3. Creates an SSH key pair, kept in `~/.config/agent-office/azure/<name>/`. It's RSA, because Azure only accepts ED25519 keys for new VMs in preview.
+2. Creates a resource group of its own, `ai-office`, tagged `ai-office=ai-office`. Everything else goes in it, so `destroy` is one `az group delete`. The script won't use or delete a group it didn't make (one without that tag).
+3. Creates an SSH key pair, kept in `~/.config/ai-office/azure/<name>/`. It's RSA, because Azure only accepts ED25519 keys for new VMs in preview.
 4. Creates a network security group whose one inbound rule opens **only SSH (port 22), and only to your current IP**. The office itself is never on the internet.
 5. Gives the machine a static public IP, so its address survives pauses and resizes.
 6. Launches a **Standard_D4as_v5** VM (4 vCPU, 16 GiB) with Ubuntu 24.04 LTS, a 64 GiB Premium SSD and Trusted Launch (secure boot and a virtual TPM). You log in to it as `azureuser`.
-7. Runs the same [`deploy/provision.sh`](../deploy/provision.sh) as [any server](self-hosting.md): Node 22, git, the GitHub CLI, **Claude Code** and the office, under systemd, listening on `127.0.0.1:4600` on the VM. The office keeps its data in `~/agent-office` on the VM and clones projects into `~/workspace/<owner>/<repo>`.
+7. Runs the same [`deploy/provision.sh`](../deploy/provision.sh) as [any server](self-hosting.md): Node 22, git, the GitHub CLI, **Claude Code** and the office, under systemd, listening on `127.0.0.1:4600` on the VM. The office keeps its data in `~/ai-office` on the VM and clones projects into `~/workspace/<owner>/<repo>`.
 8. Opens an SSH tunnel and your browser at `http://localhost:4600`. **The first page shows the office password once. Write it down.** The office opens on its elevator: pick a repository and it becomes the first floor.
 
 Keep the terminal open while you use the office; Ctrl-C closes the tunnel. Next time, run `deploy/azure.sh open`.
@@ -65,12 +65,12 @@ deploy/azure.sh team                  # who's invited
 deploy/azure.sh revoke 203.0.113.7    # take an IP back off the list
 ```
 
-The office knows it was deployed with `deploy/azure.sh`, so the commands it suggests in **👥 Invite teammates** and on the **🌐 Services** board are the Azure ones. To get every worker's web server on your own computer without a command for each, run [`agent-office tunnel`](tunnel.md) there.
+The office knows it was deployed with `deploy/azure.sh`, so the commands it suggests in **👥 Invite teammates** and on the **🌐 Services** board are the Azure ones. To get every worker's web server on your own computer without a command for each, run [`ai-office tunnel`](tunnel.md) there.
 
 Accounts work as in the [README](../README.md#add-users). To make an invite link from your terminal:
 
 ```bash
-deploy/azure.sh ssh 'node /opt/agent-office/bin/agent-office.js accounts invite ada --dir "$(cat /etc/agent-office/home)"'
+deploy/azure.sh ssh 'node /opt/ai-office/bin/ai-office.js accounts invite ada --dir "$(cat /etc/ai-office/home)"'
 ```
 
 ## Everything else
@@ -80,7 +80,7 @@ deploy/azure.sh open                     # tunnel + open the office in your brow
 deploy/azure.sh service 5173             # open a worker's web server from the 🌐 Services board
 deploy/azure.sh status                   # VM, address, office up?, team, allowed IPs
 deploy/azure.sh resize Standard_D8as_v5  # bigger or smaller VM; same address, a few minutes of downtime
-deploy/azure.sh update                   # install the latest agent-office and restart
+deploy/azure.sh update                   # install the latest ai-office and restart
 deploy/azure.sh reset-password           # new password, shown once; signs everyone out
 deploy/azure.sh ssh | logs               # get on the VM / follow the office logs
 ```
@@ -94,14 +94,14 @@ Useful options for `up`:
 - `--size` and `--disk` set the VM size and disk size.
 - `--project owner/repo` also clones that repo as the office's first floor.
 - `--allow <ip>` lets more IPs reach SSH from the start.
-- `--name <name>` runs several offices side by side, each in its own resource group, `agent-office-<name>`. Every other command then takes the same `--name`, before or after the command, and the commands the office itself suggests include it.
+- `--name <name>` runs several offices side by side, each in its own resource group, `ai-office-<name>`. Every other command then takes the same `--name`, before or after the command, and the commands the office itself suggests include it.
 - `--claude-token "$(claude setup-token)"`, `--anthropic-api-key`, `--github-token` and `--no-github-token` work as they do on [AWS](aws.md).
 
-**From a second computer.** The SSH key lives on the computer that ran `up`. On another one, signed in to the same subscription (or with `--subscription`), run `deploy/azure.sh connect`: it makes that computer a key, adds it to the VM with `az vm user update`, and lets its IP through the firewall. It changes nothing else, where `up` would also re-provision the VM with that computer's GitHub token and git name. Copying `~/.config/agent-office/azure/<name>/` across works too.
+**From a second computer.** The SSH key lives on the computer that ran `up`. On another one, signed in to the same subscription (or with `--subscription`), run `deploy/azure.sh connect`: it makes that computer a key, adds it to the VM with `az vm user update`, and lets its IP through the firewall. It changes nothing else, where `up` would also re-provision the VM with that computer's GitHub token and git name. Copying `~/.config/ai-office/azure/<name>/` across works too.
 
 **Running `up` again** re-provisions the VM, which is how `--size`, `--project` or a new `--claude-token` get applied. Without `--claude-token` or `--anthropic-api-key`, it keeps the Claude sign-in it was given before.
 
-**Settings.** Like on AWS, office settings go in `/etc/agent-office/env` on the VM (`deploy/azure.sh ssh`, then `sudo nano /etc/agent-office/env` and `sudo systemctl restart agent-office`). The VM's clock is UTC, so set `AGENT_OFFICE_CITY="Portland, Oregon"` there for the office's weather, and its holiday calendar, to be yours.
+**Settings.** Like on AWS, office settings go in `/etc/ai-office/env` on the VM (`deploy/azure.sh ssh`, then `sudo nano /etc/ai-office/env` and `sudo systemctl restart ai-office`). The VM's clock is UTC, so set `AGENT_OFFICE_CITY="Portland, Oregon"` there for the office's weather, and its holiday calendar, to be yours.
 
 ## When Azure says no
 

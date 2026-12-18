@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy your own Agent Office to a Coolify server with one command, using Coolify's API.
+# Deploy your own AI Office to a Coolify server with one command, using Coolify's API.
 #
 #   deploy/coolify.sh up --url https://coolify.example.com   create the office, build it, open it
 #   deploy/coolify.sh open                                   tunnel to the office and open it
@@ -16,7 +16,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-NAME="agent-office"
+NAME="ai-office"
 URL_ARG="${COOLIFY_URL:-}"
 TOKEN_ARG="${COOLIFY_API_TOKEN:-}"
 unset COOLIFY_API_TOKEN # nothing this runs needs it: curl reads the token from a file
@@ -42,7 +42,7 @@ TOKEN_HELP="make one in Coolify (Keys & Tokens → API tokens) with read, write 
 
 usage() {
   cat <<'EOF'
-Agent Office on Coolify: one command up, one command down.
+AI Office on Coolify: one command up, one command down.
 
 Usage: deploy/coolify.sh <command> [options]
 
@@ -82,7 +82,7 @@ Commands
   reset-password     Forget the password and show a new one once in your browser
 
 Options
-  --name <name>             Office name (default: agent-office). Several offices = several projects
+  --name <name>             Office name (default: ai-office). Several offices = several projects
   --url <url>               Your Coolify, like https://coolify.example.com (default: $COOLIFY_URL).
                             The API token comes from $COOLIFY_API_TOKEN, or `up` asks for it.
   --server <name|uuid>      The server to run the office on, when Coolify has more than one
@@ -155,9 +155,9 @@ CMD="${CMD:-help}"
 case "$SSH_PORT_ARG" in
   22 | 80 | 443 | 8080) die "port $SSH_PORT_ARG is taken on a Coolify server (its SSH or Coolify's proxy): pick another --ssh-port" ;;
 esac
-STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/agent-office/coolify/$NAME"
+STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/ai-office/coolify/$NAME"
 NAME_FLAG=""
-[[ "$NAME" != "agent-office" ]] && NAME_FLAG=" --name $NAME"
+[[ "$NAME" != "ai-office" ]] && NAME_FLAG=" --name $NAME"
 KEY_FILE="$STATE_DIR/id_ed25519"
 KNOWN_HOSTS="$STATE_DIR/known_hosts"
 CLAIM_FILE="$STATE_DIR/claim-token"
@@ -256,7 +256,7 @@ coolify_repo() { sed -E 's#^https?://github\.com/([^/]+)/([^/]+).*$#\1/\2#' <<<"
 # --branch, or else this branch's upstream. Sets REPO_URL, GIT_BRANCH, COMMIT and PUSH_TO.
 resolve_source() {
   need git
-  git -C "$REPO_DIR" rev-parse --git-dir >/dev/null 2>&1 || die "run this from a git clone of agent-office (Coolify builds a commit of it)"
+  git -C "$REPO_DIR" rev-parse --git-dir >/dev/null 2>&1 || die "run this from a git clone of ai-office (Coolify builds a commit of it)"
   local cur remote="" url tip short
   COMMIT=$(git -C "$REPO_DIR" rev-parse HEAD)
   short="${COMMIT:0:7}"
@@ -412,7 +412,7 @@ app_json() {
     if (v[0] === "create") {
       // autogenerate_domain is on unless it is sent off: it would give the office a public sslip.io domain.
       Object.assign(app, {project_uuid: v[6], environment_name: "production", environment_uuid: v[7], server_uuid: v[8],
-        name: "office", description: "Agent Office (deploy/coolify.sh)", git_repository: v[9], autogenerate_domain: false,
+        name: "office", description: "AI Office (deploy/coolify.sh)", git_repository: v[9], autogenerate_domain: false,
         instant_deploy: false});
     } else if (v[9]) {
       app.git_repository = v[9];
@@ -456,7 +456,7 @@ ensure_project() {
   [[ -z "$APP_UUID" || -z "$pick" || "$pick" == "$SERVER_UUID" ]] ||
     warn "--server only places a new office; this one stays where it is (destroy it first to move it)"
   if [[ -z "$PROJECT_UUID" ]]; then
-    out=$(api POST /projects "$(mkjson '({name: v[0], description: "Agent Office (deploy/coolify.sh)"})' "$NAME")") ||
+    out=$(api POST /projects "$(mkjson '({name: v[0], description: "AI Office (deploy/coolify.sh)"})' "$NAME")") ||
       die "couldn't create the Coolify project"
     PROJECT_UUID=$(json 'j.uuid' <<<"$out")
     [[ -n "$PROJECT_UUID" ]] || die "Coolify made the project but didn't say its UUID: $out"
@@ -695,14 +695,14 @@ open_office() {
 
 valid_member() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,38}$ ]] || die "names are letters, numbers, dots, dashes and underscores: $1"; }
 
-team_members() { remote "agent-office-team list"; } # "<name> <number of keys>" per line
+team_members() { remote "ai-office-team list"; } # "<name> <number of keys>" per line
 
 # --- commands ----------------------------------------------------------------------------------------
 
 cmd_up() {
   need ssh-keygen
   need git
-  [[ -f "$REPO_DIR/$DOCKERFILE" ]] || die "run this from a clone of agent-office ($DOCKERFILE is missing)"
+  [[ -f "$REPO_DIR/$DOCKERFILE" ]] || die "run this from a clone of ai-office ($DOCKERFILE is missing)"
   preflight
   resolve_source
   mkdir -p "$STATE_DIR"
@@ -716,7 +716,7 @@ cmd_up() {
   fi
   [[ $NO_GH_TOKEN -eq 1 ]] && gh_token=""
 
-  say "Agent Office \"$NAME\" on Coolify $COOLIFY_VERSION ($COOLIFY_URL)"
+  say "AI Office \"$NAME\" on Coolify $COOLIFY_VERSION ($COOLIFY_URL)"
   echo "   app:      commit ${COMMIT:0:7} of $REPO_URL ($GIT_BRANCH), built by Coolify with $DOCKERFILE"
   echo "   data:     a Docker volume on /data: accounts, floors, projects (~/workspace), sign-ins, team keys"
   echo "   access:   SSH tunnel only (the office is never exposed), on a port of the server Coolify runs it on"
@@ -731,7 +731,7 @@ cmd_up() {
     echo "   claude:   not signed in; log in from the first worker's terminal (or pass --claude-token)"
   fi
 
-  [[ -f "$KEY_FILE" ]] || ssh-keygen -q -t ed25519 -N '' -C "agent-office-$NAME" -f "$KEY_FILE"
+  [[ -f "$KEY_FILE" ]] || ssh-keygen -q -t ed25519 -N '' -C "ai-office-$NAME" -f "$KEY_FILE"
   [[ -f "$CLAIM_FILE" ]] || (umask 077 && random_token >"$CLAIM_FILE")
 
   ensure_project
@@ -854,9 +854,9 @@ cmd_invite() {
   require_office
   local n fp
   # The container keeps only valid keys and restricts each one to opening the tunnel.
-  n=$(printf '%s\n' "$raw" | remote "agent-office-team add $who") || die "couldn't add $who's keys from $src"
+  n=$(printf '%s\n' "$raw" | remote "ai-office-team add $who") || die "couldn't add $who's keys from $src"
   ok "$who is invited ($n key(s) from $src)"
-  fp=$(remote "agent-office-team fingerprint")
+  fp=$(remote "ai-office-team fingerprint")
   echo
   echo "   Send $who this:"
   echo
@@ -874,7 +874,7 @@ cmd_uninvite() {
   local who="${POSITIONAL[0]}" out rc=0
   valid_member "$who"
   require_office
-  out=$(remote "agent-office-team remove $who" 2>&1) || rc=$?
+  out=$(remote "ai-office-team remove $who" 2>&1) || rc=$?
   [[ $rc -eq 66 ]] && die "$who isn't invited (see: deploy/coolify.sh team$NAME_FLAG)"
   [[ $rc -eq 0 ]] || die "couldn't remove the keys: $out"
   ok "$who's keys are removed and open tunnels were dropped (other teammates just reconnect)"
@@ -926,7 +926,7 @@ cmd_reset_password() {
   (umask 077 && random_token >"$CLAIM_FILE")
   say "Resetting the office password"
   set_env "AGENT_OFFICE_CLAIM_TOKEN=$(cat "$CLAIM_FILE")"
-  remote "node /opt/agent-office/bin/agent-office.js --reset-password >/dev/null" || die "reset failed"
+  remote "node /opt/ai-office/bin/ai-office.js --reset-password >/dev/null" || die "reset failed"
   # A restart, so the office starts with the new claim token (and makes the new password).
   deploy restart
   ok "Everyone has been signed out"

@@ -174,7 +174,7 @@ for (const [map, id, name] of [
   [CASTLE, 'my-castle', 'My castle'],
   [STATION, 'my-station', 'My station'],
 ] as const) {
-  test(`docs/maps/${map.id}.json is the ${map.name.toLowerCase()}, ready to copy into .agent-office/maps/ and change`, () => {
+  test(`docs/maps/${map.id}.json is the ${map.name.toLowerCase()}, ready to copy into .ai-office/maps/ and change`, () => {
     const file = path.join(import.meta.dirname, '..', 'docs', 'maps', `${map.id}.json`);
     const want = mapJson(map, id, name);
     // After changing the castle or the station: UPDATE_CASTLE_JSON=1 node --import tsx --test tests/maps.test.ts

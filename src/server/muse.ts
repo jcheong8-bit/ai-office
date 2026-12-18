@@ -129,7 +129,7 @@ function linkAuth(src: string, dest: string) {
 /** Write the self-contained helper invoked by Muse's command hooks. */
 export function writeMuseHook(dataDir: string): string {
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
-  const file = path.join(dataDir, 'agent-office-muse-hook.cjs');
+  const file = path.join(dataDir, 'ai-office-muse-hook.cjs');
   writeFileSync(file, MUSE_HOOK_SOURCE, { mode: 0o600 });
   chmodSync(file, 0o600);
   return file;

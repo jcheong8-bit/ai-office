@@ -1,4 +1,4 @@
-// The office's workers, for the agents working in it: what `office-workers` and the agent-office MCP
+// The office's workers, for the agents working in it: what `office-workers` and the ai-office MCP
 // server (bin/office-workers.js) get from the /office/workers endpoint on the loopback hook port, and
 // how their requests are read. The endpoint itself is in server.ts, next to the board agents' queue.
 
@@ -191,8 +191,8 @@ export function readPrRequest(body: unknown): PrRequest | string {
 
 // --- The MCP server -------------------------------------------------------------------------------
 
-/** The MCP server's name, which agents put before its tools (Claude Code: mcp__agent-office__send_home). */
-export const MCP_NAME = 'agent-office';
+/** The MCP server's name, which agents put before its tools (Claude Code: mcp__ai-office__send_home). */
+export const MCP_NAME = 'ai-office';
 /** What it needs from the worker's environment; Codex hands an MCP server only what it's told to. */
 const MCP_ENV = ['AGENT_OFFICE_HOOK_URL', 'AGENT_OFFICE_WORKER_ID', 'AGENT_OFFICE_HOOK_TOKEN'];
 /** Its tools that only look, which Claude Code workers may call without asking. */
@@ -204,7 +204,7 @@ export const MCP_READ_ONLY = [`mcp__${MCP_NAME}__list_workers`];
  * environment, which Claude Code hands its MCP servers.
  */
 export function writeClaudeMcpConfig(dataDir: string, script: string): string {
-  const file = path.join(dataDir, 'agent-office-mcp.json');
+  const file = path.join(dataDir, 'ai-office-mcp.json');
   const config = { mcpServers: { [MCP_NAME]: { type: 'stdio', command: process.execPath, args: [script, 'mcp'] } } };
   writeFileSync(file, JSON.stringify(config, null, 2), { mode: 0o600 });
   return file;

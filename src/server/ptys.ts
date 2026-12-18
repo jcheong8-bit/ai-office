@@ -167,7 +167,7 @@ export class PtyHost {
     // Unix socket paths are capped at ~104 bytes; a deep project falls back to the temp dir.
     const inData = path.join(dataDir, 'pty.sock');
     const hash = createHash('sha256').update(dataDir).digest('hex').slice(0, 16);
-    this.socketPath = Buffer.byteLength(inData) < 100 ? inData : path.join(os.tmpdir(), `agent-office-${hash}.sock`);
+    this.socketPath = Buffer.byteLength(inData) < 100 ? inData : path.join(os.tmpdir(), `ai-office-${hash}.sock`);
   }
 
   get hosted(): boolean {

@@ -46,7 +46,7 @@ test('strips launch flags the office always sets itself', () => {
 });
 
 test('writes an isolated Muse XDG home with a helper that never reads transcripts', () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'agent-office-muse-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'ai-office-muse-'));
   try {
     const user = path.join(dir, 'user-muse');
     mkdirSync(user, { recursive: true });
@@ -74,7 +74,7 @@ test('writes an isolated Muse XDG home with a helper that never reads transcript
 });
 
 test('helper forwards only the bounded root event fields to the authenticated bridge', async () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'agent-office-muse-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'ai-office-muse-'));
   const received: { url?: string; authorization?: string; body?: unknown } = {};
   const server = createServer((req, res) => {
     const chunks: Buffer[] = [];

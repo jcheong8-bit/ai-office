@@ -1,4 +1,4 @@
-// `agent-office tunnel` against the office's own request handler: it signs in, asks for the
+// `ai-office tunnel` against the office's own request handler: it signs in, asks for the
 // workers' servers, and what arrives on a port it opened reaches that worker's server.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -138,7 +138,7 @@ test("a worker's server opens on the same port here, for anything on this comput
     assert.equal(headers.host, `localhost:${t.port}`);
     // The worker's server never sees the office's session, or how the request got to it.
     assert.equal(headers.cookie, 'mine=1');
-    assert.equal(headers['x-agent-office-service'], undefined);
+    assert.equal(headers['x-ai-office-service'], undefined);
 
     // Many at once, over the connections the client keeps open to the office.
     const many = await Promise.all(Array.from({ length: 60 }, (_, i) => get(t.port, `/n/${i}`)));
@@ -187,13 +187,13 @@ test("a request the client sends never gets the office's own pages", async () =>
       assert.match(r.body, /Not running/);
     }
     // Nor does a worker's page that says the office relayed its request already.
-    assert.equal((await get(stale, '/api/services', { 'x-agent-office-relay': '1' })).status, 503);
-    assert.equal((await get(t.port, '/api/services', { 'x-agent-office-relay': '1' })).body, 'worker GET /api/services');
+    assert.equal((await get(stale, '/api/services', { 'x-ai-office-relay': '1' })).status, 503);
+    assert.equal((await get(t.port, '/api/services', { 'x-ai-office-relay': '1' })).body, 'worker GET /api/services');
 
     const direct = (headers: http.OutgoingHttpHeaders) => get(t.officePort, '/api/health', { host: `127.0.0.1:${t.officePort}`, cookie: t.office.cookie(), ...headers });
     assert.equal((await direct({})).status, 200);
-    assert.equal((await direct({ 'x-agent-office-service': String(t.officePort) })).status, 503);
-    assert.equal((await direct({ 'x-agent-office-service': 'nope' })).status, 503);
+    assert.equal((await direct({ 'x-ai-office-service': String(t.officePort) })).status, 503);
+    assert.equal((await direct({ 'x-ai-office-service': 'nope' })).status, 503);
 
     // Signed out (the password changed): the office asks who's there instead of relaying.
     t.office.token = 'not-a-session';

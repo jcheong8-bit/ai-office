@@ -11,21 +11,21 @@ import {
 import { opencode } from '../src/server/providers/opencode.js';
 
 test('merges the inline OpenCode config and preserves user plugins', () => {
-  const plugin = 'file:///tmp/agent-office-opencode.mjs';
+  const plugin = 'file:///tmp/ai-office-opencode.mjs';
   const merged = JSON.parse(mergeOpenCodeConfigContent(JSON.stringify({ model: 'x/y', plugin: ['one'] }), plugin));
   assert.equal(merged.model, 'x/y');
   assert.deepEqual(merged.plugin, ['one', plugin]);
 });
 
 test('does not duplicate the generated plugin in inline config', () => {
-  const plugin = 'file:///tmp/agent-office-opencode.mjs';
+  const plugin = 'file:///tmp/ai-office-opencode.mjs';
   const merged = JSON.parse(mergeOpenCodeConfigContent(JSON.stringify({ plugin: [plugin] }), plugin));
   assert.deepEqual(merged.plugin, [plugin]);
 });
 
 test('an OpenCode worker is told its effort and model for a fresh session, and neither for a resumed one', () => {
   const launch = (info: { model?: string; effort?: string }, resumeSessionId?: string) => {
-    const plan = opencode.launch({ h: { info, state: opencode.createState!() } as never, args: [], setup: { plugin: '/data/agent-office-opencode.mjs' }, resumeSessionId });
+    const plan = opencode.launch({ h: { info, state: opencode.createState!() } as never, args: [], setup: { plugin: '/data/ai-office-opencode.mjs' }, resumeSessionId });
     // What it would have inherited from an office it runs inside is never passed on.
     const env: Record<string, string> = { AGENT_OFFICE_EFFORT: 'max', AGENT_OFFICE_MODEL: 'someone/elses' };
     plan.finishEnv!(env);
@@ -47,7 +47,7 @@ test('an OpenCode worker is told its effort and model for a fresh session, and n
 
 /** Loads the office's plugin as a worker hired with `effort` (and `model`) would, and hands back its chat.message hook. */
 async function effortPlugin(t: { after(fn: () => void): void }, effort: string, model = '') {
-  const dir = mkdtempSync(path.join(tmpdir(), 'agent-office-opencode-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'ai-office-opencode-'));
   const keys = ['AGENT_OFFICE_HOOK_URL', 'AGENT_OFFICE_HOOK_TOKEN', 'AGENT_OFFICE_WORKER_ID', 'AGENT_OFFICE_SESSION_ID', 'AGENT_OFFICE_EFFORT', 'AGENT_OFFICE_MODEL'];
   const old = keys.map((k) => process.env[k]);
   const oldFetch = globalThis.fetch;
@@ -110,11 +110,11 @@ test('an OpenCode from before variants is left alone, and so is a worker with no
 });
 
 test('rejects malformed inline OpenCode config instead of dropping user settings', () => {
-  assert.throws(() => mergeOpenCodeConfigContent('{model:', 'file:///tmp/agent-office-opencode.mjs'), /OPENCODE_CONFIG_CONTENT/);
+  assert.throws(() => mergeOpenCodeConfigContent('{model:', 'file:///tmp/ai-office-opencode.mjs'), /OPENCODE_CONFIG_CONTENT/);
 });
 
 test('writes a loadable plugin module that forwards root events and excludes subagents', async () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'agent-office-opencode-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'ai-office-opencode-'));
   const oldFetch = globalThis.fetch;
   const oldUrl = process.env.AGENT_OFFICE_HOOK_URL;
   const oldToken = process.env.AGENT_OFFICE_HOOK_TOKEN;
@@ -214,7 +214,7 @@ test('writes a loadable plugin module that forwards root events and excludes sub
 });
 
 test('hydrates persisted OpenCode root and child usage without blocking plugin startup', async () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'agent-office-opencode-hydrate-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'ai-office-opencode-hydrate-'));
   const oldFetch = globalThis.fetch;
   const oldUrl = process.env.AGENT_OFFICE_HOOK_URL;
   const oldToken = process.env.AGENT_OFFICE_HOOK_TOKEN;
@@ -268,7 +268,7 @@ test('hydrates persisted OpenCode root and child usage without blocking plugin s
 });
 
 test('marks live OpenCode usage incomplete when hydration fails', async () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'agent-office-opencode-partial-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'ai-office-opencode-partial-'));
   const oldFetch = globalThis.fetch;
   const oldUrl = process.env.AGENT_OFFICE_HOOK_URL;
   const oldToken = process.env.AGENT_OFFICE_HOOK_TOKEN;

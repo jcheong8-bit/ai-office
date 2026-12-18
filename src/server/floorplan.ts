@@ -5,7 +5,7 @@ import { DESK_BY_ID, WING } from '../shared/layout.js';
 
 /**
  * A floor's own layout: the signs over its desks, and how far its back office is built out. Saved in
- * .agent-office/floorplan.json.
+ * .ai-office/floorplan.json.
  */
 export class FloorPlanStore {
   private plan: FloorPlan;

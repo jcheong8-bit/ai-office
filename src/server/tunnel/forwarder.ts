@@ -4,7 +4,7 @@ import type { Duplex } from 'node:stream';
 import type { Office } from './office.js';
 import { LOOPBACK_NAME, SERVICE_HEADER, type Forward } from './wire.js';
 
-// The listening half of `agent-office tunnel`: for every web server a worker runs, the same port
+// The listening half of `ai-office tunnel`: for every web server a worker runs, the same port
 // on this computer. What arrives there goes to the office with this client's session and the port
 // it's for, and the office relays it to the worker's server (relay.ts), WebSockets included. So
 // http://localhost:5173 here is the worker's localhost:5173, for a browser, curl or anything else.
@@ -172,7 +172,7 @@ export class Forwarder {
 
   private relay(port: number, req: http.IncomingMessage, res: http.ServerResponse) {
     const headers = this.headers(port, req);
-    if (!headers) return refuse(res, 421, `This is localhost:${port}, forwarded by agent-office tunnel. Open it as http://localhost:${port}.`);
+    if (!headers) return refuse(res, 421, `This is localhost:${port}, forwarded by ai-office tunnel. Open it as http://localhost:${port}.`);
     const up = this.office.request(req.method, req.url, headers, (ur) => {
       res.writeHead(ur.statusCode ?? 502, ur.statusMessage, ur.headers);
       ur.pipe(res);
@@ -182,7 +182,7 @@ export class Forwarder {
       });
     });
     up.on('error', () => {
-      if (!res.headersSent) refuse(res, 502, `agent-office tunnel couldn't reach the office at ${this.office.origin}. It keeps trying — reload in a moment.`);
+      if (!res.headersSent) refuse(res, 502, `ai-office tunnel couldn't reach the office at ${this.office.origin}. It keeps trying — reload in a moment.`);
       else res.destroy();
     });
     res.on('close', () => up.destroy());

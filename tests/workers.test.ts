@@ -131,7 +131,7 @@ if (delay > 0) setTimeout(() => process.exit(0), delay).unref();
 `;
 
 function fixture(): Fixture {
-  const root = mkdtempSync(path.join(tmpdir(), 'agent-office-workers-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'ai-office-workers-'));
   const data = path.join(root, 'data');
   const bin = path.join(root, 'bin');
   const log = path.join(root, 'invocations.jsonl');
@@ -299,9 +299,9 @@ test('OpenCode workers use OpenCode-only hooks/config, never invoke Claude namin
   assert.equal(firstWorker.args.includes('--settings'), false);
   assert.equal(firstWorker.env.workerId, worker.id);
   assert.ok(firstWorker.env.hookToken);
-  assert.ok(firstWorker.env.opencodeConfig?.includes('agent-office-opencode'));
+  assert.ok(firstWorker.env.opencodeConfig?.includes('ai-office-opencode'));
   // The office's MCP server, which OpenCode runs with the worker's environment.
-  const mcp = JSON.parse(firstWorker.env.opencodeConfig!).mcp?.['agent-office'];
+  const mcp = JSON.parse(firstWorker.env.opencodeConfig!).mcp?.['ai-office'];
   assert.deepEqual(mcp?.command?.slice(-1), ['mcp']);
   assert.ok(mcp?.command?.[1].endsWith(path.join('bin', 'office-workers.js')));
   assert.equal(first.filter((r) => r.kind === 'claude').length, 0, 'OpenCode must not launch the Claude task namer');
@@ -633,8 +633,8 @@ test('Codex workers preserve native approvals, follow authenticated root hooks, 
   assert.equal(worker.status, 'starting');
   assert.ok(first.args.includes('--no-alt-screen'));
   // The office's MCP server, with the office's variables passed on to it, which Codex doesn't do unasked.
-  assert.ok(first.args.some((a) => a.startsWith('mcp_servers.agent-office.args=') && a.includes('office-workers.js')));
-  assert.ok(first.args.includes('mcp_servers.agent-office.env_vars=["AGENT_OFFICE_HOOK_URL","AGENT_OFFICE_WORKER_ID","AGENT_OFFICE_HOOK_TOKEN"]'));
+  assert.ok(first.args.some((a) => a.startsWith('mcp_servers.ai-office.args=') && a.includes('office-workers.js')));
+  assert.ok(first.args.includes('mcp_servers.ai-office.env_vars=["AGENT_OFFICE_HOOK_URL","AGENT_OFFICE_WORKER_ID","AGENT_OFFICE_HOOK_TOKEN"]'));
   assert.deepEqual(first.args.slice(-2), ['--', '- fix the login']);
   assert.equal(first.args.some(a => /bypass|--yolo|--claude-only|--settings/.test(a)), false);
   assert.equal(first.args.filter(a => a.startsWith('hooks.')).length, 7);
@@ -895,7 +895,7 @@ test('Cursor workers keep their hooks in their folder, follow them, and resume t
   // Its hooks are in the folder it runs in, one entry an event, each naming this worker.
   assert.deepEqual(Object.keys(entries()!), ['sessionStart', 'beforeSubmitPrompt', 'preToolUse', 'postToolUse', 'postToolUseFailure', 'stop']);
   assert.ok(entries()!.stop[0].command.endsWith(` 'stop' '${worker.id}'`));
-  assert.ok(entries()!.stop[0].command.includes(path.join(f.data, 'agent-office-cursor-hook.cjs')));
+  assert.ok(entries()!.stop[0].command.includes(path.join(f.data, 'ai-office-cursor-hook.cjs')));
   const sessionId = '0b9a7d0e-5c1f-4a57-9d55-3a1d2f6f0c11';
   const hook = (event: string, extra = {}) => workers.handleProviderHook('cursor', worker.id, token, event, { conversation_id: sessionId, ...extra });
   assert.equal(workers.handleProviderHook('cursor', worker.id, 'wrong', 'sessionStart', { conversation_id: sessionId }), false);
@@ -1188,13 +1188,13 @@ test("every Claude worker gets the office's MCP server, and office-workers on it
   accessSync(path.join(bin, 'office-workers'), constants.X_OK);
   assert.match(execFileSync(path.join(bin, 'office-workers'), ['--help'], { encoding: 'utf8' }), /office-workers home --merged/);
   // Claude Code's --mcp-config: the shipped script, run as an MCP server by the office's own node.
-  const config = path.join(f.data, 'agent-office-mcp.json');
-  const server = JSON.parse(readFileSync(config, 'utf8')).mcpServers['agent-office'];
+  const config = path.join(f.data, 'ai-office-mcp.json');
+  const server = JSON.parse(readFileSync(config, 'utf8')).mcpServers['ai-office'];
   assert.equal(server.command, process.execPath);
   assert.deepEqual(server.args.slice(1), ['mcp']);
   assert.ok(server.args[0].endsWith(path.join('bin', 'office-workers.js')));
   // Looking is allowed without asking; hiring and sending home aren't.
-  assert.deepEqual(JSON.parse(readFileSync(path.join(f.data, 'claude-hooks.json'), 'utf8')).permissions, { allow: ['mcp__agent-office__list_workers'] });
+  assert.deepEqual(JSON.parse(readFileSync(path.join(f.data, 'claude-hooks.json'), 'utf8')).permissions, { allow: ['mcp__ai-office__list_workers'] });
 
   const desk = workers.spawn('desk-2', 'Ada', 'Fix login');
   assert.equal(typeof desk, 'object');
@@ -1492,7 +1492,7 @@ test('a worktree worker that makes its own branch is followed there: O finds the
   const info = await waitFor(() => workers.get(worker.id)!, (w) => w.worktree?.branch === 'fix-x');
   assert.equal(info.worktree!.made, office);
   assert.equal(updates.at(-1)?.worktree?.branch, 'fix-x');
-  // Saved, for a restarted office and for `agent-office prune`.
+  // Saved, for a restarted office and for `ai-office prune`.
   const saved = JSON.parse(readFileSync(path.join(f.data, 'workers.json'), 'utf8')) as WorkerInfo[];
   assert.deepEqual(saved.find((w) => w.id === worker.id)?.worktree, info.worktree);
   // O at the desk: the PR it opened, not "has no commits on office/… yet".
@@ -1683,7 +1683,7 @@ test("a worker whose worktree was deleted outside the office waits, marked lost,
   assert.deepEqual(after.get(kept.id)?.lost, { branch: 'here' });
   assert.deepEqual(after.get(gone.id)?.lost, { branch: 'gone' });
   assert.equal(after.get(kept.id)?.status, 'offline');
-  assert.match(after.resume(kept.id) ?? '', /worktree .* was deleted outside agent-office/);
+  assert.match(after.resume(kept.id) ?? '', /worktree .* was deleted outside ai-office/);
   assert.equal(launches(f).length, launched);
 
   // Put back on its own branch, work and all, and it carries on its conversation.

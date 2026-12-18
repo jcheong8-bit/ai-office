@@ -57,7 +57,7 @@ export function normalizePiHook(value: unknown): OpenCodeStatusEvent | undefined
 /** A CLI-loaded extension preserves the user's Pi config, auth, packages, and extensions. */
 export function writePiExtension(dataDir: string): string {
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
-  const file = path.join(dataDir, 'agent-office-pi-extension.mjs');
+  const file = path.join(dataDir, 'ai-office-pi-extension.mjs');
   writeFileSync(file, PI_EXTENSION_SOURCE, { mode: 0o600 });
   return file;
 }

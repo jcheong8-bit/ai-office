@@ -1,23 +1,23 @@
-# Install the latest Agent Office release on Windows and start it, no clone needed. In PowerShell:
+# Install the latest AI Office release on Windows and start it, no clone needed. In PowerShell:
 #
-#   irm https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/jcheong8-bit/ai-office/main/install.ps1 | iex
 #
 # To pass the office options, run it as a script block instead:
 #
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/install.ps1))) --port 4700
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/jcheong8-bit/ai-office/main/install.ps1))) --port 4700
 #
 # The first time the office starts it asks where to clone your projects, signs the GitHub CLI in if
 # it isn't, and lets you pick your first repository to clone as a floor.
 #
-# Releases go in %LOCALAPPDATA%\agent-office and an `agent-office` command in %LOCALAPPDATA%\agent-office\bin,
-# which is added to your user PATH, so afterwards `agent-office` starts it too. Run the irm line again to
+# Releases go in %LOCALAPPDATA%\ai-office and an `ai-office` command in %LOCALAPPDATA%\ai-office\bin,
+# which is added to your user PATH, so afterwards `ai-office` starts it too. Run the irm line again to
 # update to the newest release. It works in Windows PowerShell 5.1 and PowerShell 7.
 #
 # Environment:
 #   AGENT_OFFICE_VERSION       install this release (a tag like v0.1.68) instead of the newest
-#   AGENT_OFFICE_INSTALL_DIR   where releases go (default %LOCALAPPDATA%\agent-office)
-#   AGENT_OFFICE_BIN_DIR       where the `agent-office` command goes (default <install dir>\bin; none: no command)
-#   AGENT_OFFICE_NO_MODIFY_PATH  1: write the `agent-office` command, but leave your user PATH alone
+#   AGENT_OFFICE_INSTALL_DIR   where releases go (default %LOCALAPPDATA%\ai-office)
+#   AGENT_OFFICE_BIN_DIR       where the `ai-office` command goes (default <install dir>\bin; none: no command)
+#   AGENT_OFFICE_NO_MODIFY_PATH  1: write the `ai-office` command, but leave your user PATH alone
 #   AGENT_OFFICE_INSTALL_ONLY  1: install, but don't start the office
 #   AGENT_OFFICE_TARBALL       install this release tarball (a local file) instead of downloading one
 #
@@ -37,9 +37,9 @@
     # Windows PowerShell 5.1 may not offer TLS 1.2 by default, and GitHub requires it.
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-    $repo = 'AgentSystemLabs/agent-office'
-    $marker = 'agent-office launcher, written by install.ps1'
-    $installDir = if ($env:AGENT_OFFICE_INSTALL_DIR) { $env:AGENT_OFFICE_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'agent-office' }
+    $repo = 'jcheong8-bit/ai-office'
+    $marker = 'ai-office launcher, written by install.ps1'
+    $installDir = if ($env:AGENT_OFFICE_INSTALL_DIR) { $env:AGENT_OFFICE_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'ai-office' }
     # Windows can't hold an empty environment variable (setting one to '' deletes it), so where
     # install.sh takes an empty AGENT_OFFICE_BIN_DIR for no launcher, this takes `none`.
     $binDir = if ($env:AGENT_OFFICE_BIN_DIR -eq 'none') { '' } elseif ($env:AGENT_OFFICE_BIN_DIR) { $env:AGENT_OFFICE_BIN_DIR } else { Join-Path $installDir 'bin' }
@@ -65,11 +65,11 @@
       Where-Object { $_.Source -match '\.(cmd|bat|exe)$' } | Select-Object -First 1 | ForEach-Object { $_.Source }
 
     function Check-Requirements {
-      if (-not (Have 'node')) { throw 'Agent Office needs Node.js 20 or newer. Get it from https://nodejs.org (or nvm-windows), then run this again.' }
+      if (-not (Have 'node')) { throw 'AI Office needs Node.js 20 or newer. Get it from https://nodejs.org (or nvm-windows), then run this again.' }
       # No quotes in the expression: Windows PowerShell 5.1 strips them from native command arguments.
       $major = [int](& node -p 'parseInt(process.versions.node)')
-      if ($major -lt 20) { throw "Agent Office needs Node.js 20 or newer, and this is $(& node -v). Update it, then run this again." }
-      if (-not $npm) { throw "Agent Office needs npm, which comes with Node.js." }
+      if ($major -lt 20) { throw "AI Office needs Node.js 20 or newer, and this is $(& node -v). Update it, then run this again." }
+      if (-not $npm) { throw "AI Office needs npm, which comes with Node.js." }
       if (-not (Test-Path -LiteralPath $tar)) { throw "this needs Windows' tar.exe (Windows 10 1803 or newer)." }
       if (-not (Have 'git')) { Warn "git isn't installed. The office needs it for projects and worker worktrees." }
       if (-not ((Have 'claude') -or (Have 'opencode') -or (Have 'codex') -or (Have 'dsh'))) {
@@ -99,13 +99,13 @@
       $stage = Join-Path $versions ('.install.' + [IO.Path]::GetRandomFileName())
       [IO.Directory]::CreateDirectory($stage) | Out-Null
       try {
-        $tgz = Join-Path $stage 'agent-office.tgz'
+        $tgz = Join-Path $stage 'ai-office.tgz'
         if ($tarball) {
           Copy-Item -LiteralPath $tarball -Destination $tgz
         } else {
-          Step "Downloading Agent Office $tag"
+          Step "Downloading AI Office $tag"
           try {
-            Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$repo/releases/download/$tag/agent-office.tgz" -OutFile $tgz
+            Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$repo/releases/download/$tag/ai-office.tgz" -OutFile $tgz
           } catch {
             throw "couldn't download release $tag (is that a release of https://github.com/$repo/releases ?): $($_.Exception.Message)"
           }
@@ -113,7 +113,7 @@
         & $tar -xzf $tgz -C $stage | Out-Host
         if ($LASTEXITCODE -ne 0) { throw "that isn't a release tarball" }
         $pkg = Join-Path $stage 'package'
-        if (-not (Test-Path -LiteralPath (Join-Path $pkg 'bin\agent-office.js'))) { throw "that release tarball doesn't contain Agent Office" }
+        if (-not (Test-Path -LiteralPath (Join-Path $pkg 'bin\ai-office.js'))) { throw "that release tarball doesn't contain AI Office" }
         if (-not $tag) { $tag = 'v' + (& node -p 'require(process.argv[1]).version' (Join-Path $pkg 'package.json')) }
         if (-not (ValidTag $tag)) { throw "not a release version: $tag" }
         $dest = Join-Path $versions $tag
@@ -122,7 +122,7 @@
           # Say so before the install rather than after it. On Windows a half-removed version (a file
           # still open when it was pruned) is the usual cause.
           if (Test-Path -LiteralPath $dest) { throw "$dest is in the way; remove it and run this again" }
-          Step "Installing Agent Office $tag"
+          Step "Installing AI Office $tag"
           # Exactly the dependency versions the release was tested with (its npm-shrinkwrap.json). npm
           # 12's `npm ci` reads only package-lock.json and refuses a package with just a shrinkwrap
           # (#278), so give it the same file under that name too; older npm read the shrinkwrap first.
@@ -134,7 +134,7 @@
           Push-Location -LiteralPath $pkg
           # Out-Host, or npm's output would become part of this function's return value.
           try { & $npm ci --omit=dev --no-audit --no-fund --loglevel=error | Out-Host } finally { Pop-Location }
-          if ($LASTEXITCODE -ne 0) { throw "npm couldn't install Agent Office's dependencies (see above)" }
+          if ($LASTEXITCODE -ne 0) { throw "npm couldn't install AI Office's dependencies (see above)" }
           [IO.File]::WriteAllText((Join-Path $pkg '.installed'), '')
           # Another run may have installed the same version meanwhile; either copy will do.
           if (-not (Test-Path -LiteralPath $dest)) { Move-Item -LiteralPath $pkg -Destination $dest }
@@ -165,12 +165,12 @@
         ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
     }
 
-    # Puts an `agent-office` command on the PATH that starts this version: a .cmd for PowerShell and cmd,
+    # Puts an `ai-office` command on the PATH that starts this version: a .cmd for PowerShell and cmd,
     # and a sh script for Git Bash. Returns what to type to start it.
     function Write-Launcher([string]$tag, [string]$entry) {
       if (-not $binDir) { return '' }
-      $cmdFile = Join-Path $binDir 'agent-office.cmd'
-      $shFile = Join-Path $binDir 'agent-office'
+      $cmdFile = Join-Path $binDir 'ai-office.cmd'
+      $shFile = Join-Path $binDir 'ai-office'
       foreach ($f in @($cmdFile, $shFile)) {
         if ((Test-Path -LiteralPath $f) -and -not (Select-String -LiteralPath $f -SimpleMatch $marker -Quiet)) {
           Warn "left $f alone: this script didn't write it"
@@ -192,7 +192,7 @@
       [IO.File]::WriteAllText($cmdFile, (@(
         '@echo off',
         "rem $marker (https://github.com/$repo).",
-        "rem Starts Agent Office $tag. To update, run the install command again in PowerShell:",
+        "rem Starts AI Office $tag. To update, run the install command again in PowerShell:",
         "rem   $update",
         "node `"$cmdEntry`" %*"
       ) -join "`r`n") + "`r`n", $oem)
@@ -200,15 +200,15 @@
       [IO.File]::WriteAllText($shFile, (@(
         '#!/bin/sh',
         "# $marker (https://github.com/$repo).",
-        "# Starts Agent Office $tag. To update, run the install command again in PowerShell:",
+        "# Starts AI Office $tag. To update, run the install command again in PowerShell:",
         "#   $update",
         "exec node '$shEntry' `"`$@`""
       ) -join "`n") + "`n", $utf8)
 
       $onPath = { param($list) [bool](($list -split ';') | Where-Object { $_ -and [Environment]::ExpandEnvironmentVariables($_).TrimEnd('\') -ieq $binDir.TrimEnd('\') }) }
       if ($env:AGENT_OFFICE_NO_MODIFY_PATH -eq '1') {
-        if (& $onPath $env:Path) { return 'agent-office' }
-        Warn "$binDir isn't on your PATH. Add it to run agent-office directly next time."
+        if (& $onPath $env:Path) { return 'ai-office' }
+        Warn "$binDir isn't on your PATH. Add it to run ai-office directly next time."
         return $cmdFile
       }
       # Through the registry, not [Environment]::SetEnvironmentVariable: that one would write back the
@@ -227,10 +227,10 @@
         # terminals see the new PATH.
         [Environment]::SetEnvironmentVariable('AGENT_OFFICE_INSTALL_REFRESH', '1', 'User')
         [Environment]::SetEnvironmentVariable('AGENT_OFFICE_INSTALL_REFRESH', $null, 'User')
-        Step "Added $binDir to your user PATH. Open a new terminal to run agent-office there."
+        Step "Added $binDir to your user PATH. Open a new terminal to run ai-office there."
       }
       if (-not (& $onPath $env:Path)) { $env:Path = "$env:Path;$binDir" }
-      return 'agent-office'
+      return 'ai-office'
     }
 
     Check-Requirements
@@ -263,15 +263,15 @@
     [IO.File]::WriteAllText($currentFile, "$tag`n", $utf8)
     Prune-Versions $tag
 
-    $entry = Join-Path $versions "$tag\bin\agent-office.js"
+    $entry = Join-Path $versions "$tag\bin\ai-office.js"
     $launcher = Write-Launcher $tag $entry
 
     if ($env:AGENT_OFFICE_INSTALL_ONLY -eq '1') {
       $start = if ($launcher) { $launcher } else { "node `"$entry`"" }
-      Step "Agent Office $tag is installed. Start it with: $start"
+      Step "AI Office $tag is installed. Start it with: $start"
       return
     }
-    Step "Starting Agent Office $tag"
+    Step "Starting AI Office $tag"
     # Before PowerShell 7.3, an argument with a space and a trailing backslash (a tab-completed folder,
     # 'C:\My Project\') is quoted so that the backslash escapes the closing quote, and it swallows every
     # argument after it. Doubling the trailing backslashes gets it through intact.

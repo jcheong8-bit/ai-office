@@ -7,7 +7,7 @@ import { DropStore, dropName } from '../src/server/drops.js';
 import { droppedPaths } from '../src/shared/drops.js';
 
 function dataDir(t: { after(fn: () => void): void }) {
-  const dir = mkdtempSync(path.join(tmpdir(), 'agent-office-drops-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'ai-office-drops-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -28,7 +28,7 @@ test('a picture dropped without a name ending gets one, so the agent sees a pict
 });
 
 test('dropped paths are typed the way a terminal types a dragged file', () => {
-  assert.equal(droppedPaths(['/home/sam/proj/.agent-office/drops/w1/ab-shot.png']), '/home/sam/proj/.agent-office/drops/w1/ab-shot.png');
+  assert.equal(droppedPaths(['/home/sam/proj/.ai-office/drops/w1/ab-shot.png']), '/home/sam/proj/.ai-office/drops/w1/ab-shot.png');
   assert.equal(droppedPaths(['/Users/sam/my proj/a.png', '/tmp/b.png']), '/Users/sam/my\\ proj/a.png /tmp/b.png');
   assert.equal(droppedPaths(["/Users/sam/it's (new)/café.png"]), "/Users/sam/it\\'s\\ \\(new\\)/café.png");
   assert.equal(droppedPaths(['C:\\Users\\sam\\proj\\a.png']), 'C:\\Users\\sam\\proj\\a.png');

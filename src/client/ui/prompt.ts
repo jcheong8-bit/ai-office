@@ -24,7 +24,7 @@ export interface PromptOptions {
   onSubmit(text: string, opts: { worktree: boolean; provider?: AgentProvider; model?: string; effort?: AgentEffort; repos: string[] }): void;
 }
 
-const WT_KEY = 'agent-office.worktree';
+const WT_KEY = 'ai-office.worktree';
 /** Whether the last hire asked for its own git worktree (the Ask window shares the choice). */
 export function worktreePref(): boolean {
   try {
@@ -180,12 +180,12 @@ export function sendHomeDialog(opts: SendHomeOptions) {
     ? [
         ['all', 'Delete the worktrees and their branch', `Removes its worktrees of ${across.join(', ')}, and ${branch} in each.`],
         ['worktree', 'Delete the worktrees, keep the branch', `${branch} stays in each for a pull request or a later checkout.`],
-        ['keep', 'Keep them all', 'Leaves everything as it is; agent-office prune in each project tidies up later.'],
+        ['keep', 'Keep them all', 'Leaves everything as it is; ai-office prune in each project tidies up later.'],
       ]
     : [
         ['all', 'Delete the worktree and its branch', `Removes ${path} and ${branch}.`],
         ['worktree', 'Delete the worktree, keep the branch', `${branch} stays for a pull request or a later checkout.`],
-        ['keep', 'Keep both', 'Leaves everything as it is; agent-office prune tidies up later.'],
+        ['keep', 'Keep both', 'Leaves everything as it is; ai-office prune tidies up later.'],
       ];
   const radios = new Map<WorktreeCleanup, HTMLInputElement>();
   let touched = false;
@@ -266,7 +266,7 @@ export interface LostWorktreeOptions {
 }
 
 /**
- * A worker whose worktree was deleted outside agent-office (see WorkerInfo.lost): says what happened
+ * A worker whose worktree was deleted outside ai-office (see WorkerInfo.lost): says what happened
  * and what's left, and puts it back (every lost worker's at once, when there are more), or sends it home.
  */
 export function lostWorktreeDialog(opts: LostWorktreeOptions) {
@@ -290,7 +290,7 @@ export function lostWorktreeDialog(opts: LostWorktreeOptions) {
     h(
       'div.body',
       {},
-      h('p', { style: 'margin:0 0 10px;font-weight:700' }, `${folder} was deleted outside agent-office, so ${name} ${opts.openTerminal ? 'is running in a folder that no longer exists' : "can't start there"}.`),
+      h('p', { style: 'margin:0 0 10px;font-weight:700' }, `${folder} was deleted outside ai-office, so ${name} ${opts.openTerminal ? 'is running in a folder that no longer exists' : "can't start there"}.`),
       h('p.wt-status', { style: 'margin:0' }, what),
       others.length ? h('p.wt-status.warn', {}, `${plural(others.length, 'other worker')} on this floor lost ${others.length === 1 ? 'its worktree' : 'their worktrees'} too: ${others.join(', ')}.`) : null,
     ),

@@ -149,7 +149,7 @@ export interface ThemeState {
 /**
  * The building's map: what every floor looks like inside (the office, the castle, or one of your
  * own), the same for everyone (see shared/maps). Custom maps come from the office's
- * .agent-office/maps/ folder, each with its whole config, or why it won't load.
+ * .ai-office/maps/ folder, each with its whole config, or why it won't load.
  */
 export interface MapState {
   pick: string;

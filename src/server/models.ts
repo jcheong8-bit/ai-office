@@ -33,7 +33,7 @@ export type ModelCommandRunner = (
  * different length each time.
  */
 const runModelCommand: ModelCommandRunner = async (file, args, options) => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'agent-office-models-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'ai-office-models-'));
   const out = path.join(dir, 'stdout');
   const fd = openSync(out, 'w', 0o600);
   try {

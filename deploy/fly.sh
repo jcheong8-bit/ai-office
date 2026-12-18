@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy your own Agent Office to Fly.io with one command, using flyctl.
+# Deploy your own AI Office to Fly.io with one command, using flyctl.
 #
 #   deploy/fly.sh up        create the app, build and start the office, open it
 #   deploy/fly.sh open      tunnel to the office and open it in your browser
@@ -15,7 +15,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-NAME="agent-office"
+NAME="ai-office"
 APP_ARG=""
 ORG_ARG=""
 REGION_ARG=""
@@ -40,7 +40,7 @@ LOCAL_PORT_SET=0
 
 usage() {
   cat <<'EOF'
-Agent Office on Fly.io — one command up, one command down.
+AI Office on Fly.io — one command up, one command down.
 
 Usage: deploy/fly.sh <command> [options]
 
@@ -76,7 +76,7 @@ Commands
   reset-password     Forget the password and show a new one once in your browser
 
 Options
-  --name <name>             Office name (default: agent-office). Several offices = several apps
+  --name <name>             Office name (default: ai-office). Several offices = several apps
   --app <name>              Fly app name for a new office. App names are unique across all of
                             Fly.io (default: the office name plus a random suffix)
   --org <slug>              Fly organization for a new office (needed if you're in more than one)
@@ -160,9 +160,9 @@ memory_mb() {
 [[ -z "$MEMORY_ARG" || $(memory_mb "$MEMORY_ARG") -ge 256 ]] 2>/dev/null || die "--memory takes a size like 8gb or 16384 (MB)"
 [[ "$DISK" =~ ^[0-9]+$ && $DISK -ge 1 && $DISK -le 500 ]] || die "--disk must be a size in GB, 1 to 500"
 [[ "$LOCAL_PORT" =~ ^[0-9]+$ && $LOCAL_PORT -gt 0 && $LOCAL_PORT -lt 65536 ]] || die "--port must be a port number"
-STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/agent-office/fly/$NAME"
+STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/ai-office/fly/$NAME"
 NAME_FLAG=""
-[[ "$NAME" != "agent-office" ]] && NAME_FLAG=" --name $NAME"
+[[ "$NAME" != "ai-office" ]] && NAME_FLAG=" --name $NAME"
 KEY_FILE="$STATE_DIR/id_ed25519"
 KNOWN_HOSTS="$STATE_DIR/known_hosts"
 CLAIM_FILE="$STATE_DIR/claim-token"
@@ -494,7 +494,7 @@ tunnel() {
   fi
   ok "Your office: http://localhost:$port$path"
   echo "   (tunneled over SSH to $SSH_HOST:$SSH_PORT — keep this running while you use it; Ctrl-C closes it)"
-  echo "   Workers' web servers open on this computer too, by themselves, with (in another terminal): agent-office tunnel http://localhost:$port"
+  echo "   Workers' web servers open on this computer too, by themselves, with (in another terminal): ai-office tunnel http://localhost:$port"
   open_url "http://localhost:$port$path"
   wait "$pid" || true
   trap - INT TERM
@@ -536,14 +536,14 @@ open_office() {
 
 valid_member() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,38}$ ]] || die "names are letters, numbers, dots, dashes and underscores: $1"; }
 
-team_members() { remote "agent-office-team list"; } # "<name> <number of keys>" per line
+team_members() { remote "ai-office-team list"; } # "<name> <number of keys>" per line
 
 # --- commands --------------------------------------------------------------------------------------
 
 cmd_up() {
   preflight
   need ssh-keygen
-  [[ -f "$REPO_DIR/$DOCKERFILE" ]] || die "run this from a clone of agent-office ($DOCKERFILE is missing)"
+  [[ -f "$REPO_DIR/$DOCKERFILE" ]] || die "run this from a clone of ai-office ($DOCKERFILE is missing)"
 
   local gh_token="$GH_TOKEN_ARG"
   if [[ -z "$gh_token" && $NO_GH_TOKEN -eq 0 ]] && command -v gh >/dev/null 2>&1; then
@@ -555,7 +555,7 @@ cmd_up() {
   chmod 700 "$STATE_DIR"
   resolve_settings
 
-  say "Agent Office \"$NAME\" on Fly.io ($("$FLYCTL" auth whoami 2>/dev/null </dev/null | tail -n 1))"
+  say "AI Office \"$NAME\" on Fly.io ($("$FLYCTL" auth whoami 2>/dev/null </dev/null | tail -n 1))"
   echo "   app:      this checkout, built with $DOCKERFILE, as the Fly app $APP ($ORG, $REGION)"
   echo "   machine:  $VM_SIZE with $((VM_MEMORY / 1024)) GB (change it with: deploy/fly.sh resize <size>)"
   echo "   data:     a volume on /data: accounts, floors, projects (~/workspace), sign-ins, team keys"
@@ -571,7 +571,7 @@ cmd_up() {
     echo "   claude:   not signed in — log in from the first worker's terminal (or pass --claude-token)"
   fi
 
-  [[ -f "$KEY_FILE" ]] || ssh-keygen -q -t ed25519 -N '' -C "agent-office-$NAME" -f "$KEY_FILE"
+  [[ -f "$KEY_FILE" ]] || ssh-keygen -q -t ed25519 -N '' -C "ai-office-$NAME" -f "$KEY_FILE"
   [[ -f "$CLAIM_FILE" ]] || (umask 077 && random_token >"$CLAIM_FILE")
 
   ensure_app
@@ -746,9 +746,9 @@ cmd_invite() {
   require_office
   local n fp
   # The machine keeps only valid keys and restricts each one to opening the tunnel.
-  n=$(printf '%s\n' "$raw" | remote "agent-office-team add $who") || die "couldn't add $who's keys from $src"
+  n=$(printf '%s\n' "$raw" | remote "ai-office-team add $who") || die "couldn't add $who's keys from $src"
   ok "$who is invited ($n key(s) from $src)"
-  fp=$(remote "agent-office-team fingerprint")
+  fp=$(remote "ai-office-team fingerprint")
   echo
   echo "   Send $who this:"
   echo
@@ -766,7 +766,7 @@ cmd_uninvite() {
   local who="${POSITIONAL[0]}" out rc=0
   valid_member "$who"
   require_office
-  out=$(remote "agent-office-team remove $who" 2>&1) || rc=$?
+  out=$(remote "ai-office-team remove $who" 2>&1) || rc=$?
   [[ $rc -eq 66 ]] && die "$who isn't invited (see: deploy/fly.sh team$NAME_FLAG)"
   [[ $rc -eq 0 ]] || die "couldn't remove the keys: $out"
   ok "$who's keys are removed and open tunnels were dropped (other teammates just reconnect)"
@@ -806,7 +806,7 @@ cmd_reset_password() {
   say "Resetting the office password"
   local was
   was=$(started)
-  remote "node /opt/agent-office/bin/agent-office.js --reset-password >/dev/null" || die "reset failed"
+  remote "node /opt/ai-office/bin/ai-office.js --reset-password >/dev/null" || die "reset failed"
   # Setting the secret restarts the machine, so the office starts with the new claim token (and
   # makes the new password).
   printf 'AGENT_OFFICE_CLAIM_TOKEN=%s\n' "$(cat "$CLAIM_FILE")" | fl secrets import -a "$APP" >/dev/null ||

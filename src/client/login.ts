@@ -9,7 +9,7 @@ const input = document.getElementById('password') as HTMLInputElement;
 const error = document.getElementById('error') as HTMLParagraphElement;
 const submit = document.getElementById('submit') as HTMLButtonElement;
 
-const NAME_KEY = 'agent-office.login-name';
+const NAME_KEY = 'ai-office.login-name';
 /** Where to go once in: the 2D view if that's where you were headed (see loginUrl in net.ts), else the office. */
 const NEXT = new URLSearchParams(location.search).get('next') === '/lite' ? '/lite' : '/';
 

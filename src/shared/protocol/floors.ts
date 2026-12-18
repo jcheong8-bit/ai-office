@@ -46,7 +46,7 @@ export interface FloorInfo {
   cloning?: boolean;
   /** How the clone is getting on, once git says. */
   clone?: CloneProgress;
-  /** The project the office was started in (`agent-office <dir>`): the office keeps its own data in its checkout. */
+  /** The project the office was started in (`ai-office <dir>`): the office keeps its own data in its checkout. */
   local?: boolean;
   addedBy: string;
   addedAt: number;

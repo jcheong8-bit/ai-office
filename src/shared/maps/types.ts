@@ -6,7 +6,7 @@ import type { Bounds, Obstacles, Pt, Rect } from '../nav.js';
  * the default; any other map is plain data, a MapConfig, which planMap (./index.ts) checks and turns
  * into a MapPlan, and a builder for its `style` (the castle's is world/castle/, the station's
  * world/station/) puts up. A config can come from this folder (the built-in ones, ./castle.ts and
- * ./station.ts) or from a JSON file in the office's `.agent-office/maps/` (see docs/maps.md). Every
+ * ./station.ts) or from a JSON file in the office's `.ai-office/maps/` (see docs/maps.md). Every
  * map places the same seats (the desks, the overflow seats, the board agents' kiosks and the meeting
  * chairs, by id), so workers, the queue and meetings work the same on any of them, and a worker keeps
  * its seat when the building changes maps.
@@ -359,7 +359,7 @@ export interface MapChoice {
   name: string;
   icon: string;
   description: string;
-  /** From the office's `.agent-office/maps/` folder. */
+  /** From the office's `.ai-office/maps/` folder. */
   custom?: boolean;
   /** Why it can't be picked. */
   error?: string;

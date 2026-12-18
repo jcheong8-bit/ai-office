@@ -55,7 +55,7 @@ function pullColumns(items: GhPull[]): Column<GhPull>[] {
 type LabelFilters = Record<string, string[]>;
 
 function filtersKey(kind: 'issues' | 'pulls'): string {
-  return `agent-office.board-labels.${store.floor ?? store.project?.dir ?? ''}.${kind}`;
+  return `ai-office.board-labels.${store.floor ?? store.project?.dir ?? ''}.${kind}`;
 }
 
 function loadFilters(kind: 'issues' | 'pulls'): LabelFilters {

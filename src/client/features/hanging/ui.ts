@@ -11,7 +11,7 @@ export interface HangChoice {
   frame: number;
 }
 
-const FRAME_KEY = 'agent-office.frame';
+const FRAME_KEY = 'ai-office.frame';
 function lastFrame(): number {
   try {
     const n = Number(localStorage.getItem(FRAME_KEY));

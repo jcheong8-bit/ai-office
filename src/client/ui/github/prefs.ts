@@ -19,11 +19,11 @@ export function savePref(key: string, v: unknown) {
   }
 }
 
-export const MERGE_KEY = 'agent-office.merge';
-export const FILES_KEY = 'agent-office.pr-files';
-export const TAB_KEY = 'agent-office.pr-tab';
+export const MERGE_KEY = 'ai-office.merge';
+export const FILES_KEY = 'ai-office.pr-files';
+export const TAB_KEY = 'ai-office.pr-tab';
 /** Followed by the issue or PR's URL: the comment you were writing there. */
-export const DRAFT_KEY = 'agent-office.comment:';
+export const DRAFT_KEY = 'ai-office.comment:';
 
 interface MergePref {
   method?: GhMergeMethod;

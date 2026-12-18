@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Puts Agent Office on an Ubuntu or Debian server, with one line run on it (as root or a sudo user):
+# Puts AI Office on an Ubuntu or Debian server, with one line run on it (as root or a sudo user):
 #
-#   curl -fsSL https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/deploy/provision.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/jcheong8-bit/ai-office/main/deploy/provision.sh | bash
 #
 # or from your own computer:
 #
-#   ssh root@203.0.113.7 'curl -fsSL https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/deploy/provision.sh | bash'
+#   ssh root@203.0.113.7 'curl -fsSL https://raw.githubusercontent.com/jcheong8-bit/ai-office/main/deploy/provision.sh | bash'
 #
 # It installs Node.js, git, the GitHub CLI and Claude Code, and runs the office as a systemd service
 # that listens on the server's loopback only. You reach it through an SSH tunnel, or, given
 # `--domain office.example.com` (after `bash -s --`), on https://office.example.com through Caddy,
 # which gets the certificate by itself, or, given `--tailscale`, on your Tailscale network at
-# https://agent-office.<your-tailnet>.ts.net through Tailscale Serve. At the end it prints a link
+# https://ai-office.<your-tailnet>.ts.net through Tailscale Serve. At the end it prints a link
 # that shows the office password exactly once. As root, it makes an `agentoffice` user to run the
 # office, so workers never run as root. Run it again to update; it's idempotent.
 #
@@ -40,7 +40,7 @@ Usage: provision.sh [options]      (curl … | bash -s -- [options])
                         Add the machine to your tailnet with this auth key (tskey-auth-…, from
                         the Keys page of Tailscale's admin console). Implies --tailscale
   --tailscale-hostname <name>
-                        Its machine name on the tailnet (default agent-office)
+                        Its machine name on the tailnet (default ai-office)
   --project <repo>      Clone this GitHub repository (owner/name) as the first floor
   --public-host <addr>  The address teammates SSH to (default: --domain, else this server's public IP)
   --user <name>         Who runs the office when this runs as root (default agentoffice)
@@ -67,16 +67,16 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 # Run again to update, this keeps serving the domain it was given before.
-[[ -n "$DOMAIN" ]] || DOMAIN=$(cat /etc/agent-office/domain 2>/dev/null || true)
+[[ -n "$DOMAIN" ]] || DOMAIN=$(cat /etc/ai-office/domain 2>/dev/null || true)
 if [[ -n "$DOMAIN" && ! "$DOMAIN" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]]; then
   echo "provision: not a domain name: $DOMAIN" >&2
   exit 2
 fi
 # …and stays on the tailnet it was put on.
-[[ -f /etc/agent-office/tailscale ]] && TAILSCALE=1
+[[ -f /etc/ai-office/tailscale ]] && TAILSCALE=1
 [[ -n "${TAILSCALE_AUTH_KEY:-}" ]] && TAILSCALE=1
 [[ "$TAILSCALE" == 1 ]] || TAILSCALE=""
-TS_NAME=$(printf '%s' "${TAILSCALE_HOSTNAME:-agent-office}" | tr '[:upper:]' '[:lower:]')
+TS_NAME=$(printf '%s' "${TAILSCALE_HOSTNAME:-ai-office}" | tr '[:upper:]' '[:lower:]')
 if [[ -n "$TAILSCALE" && ! "$TS_NAME" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
   echo "provision: not a machine name: $TS_NAME (letters, numbers and dashes)" >&2
   exit 2
@@ -86,7 +86,7 @@ if [[ -n "$DOMAIN" && -n "$TAILSCALE" ]]; then
   exit 2
 fi
 
-APP_REPO="${APP_REPO:-https://github.com/AgentSystemLabs/agent-office.git}"
+APP_REPO="${APP_REPO:-https://github.com/jcheong8-bit/ai-office.git}"
 APP_REF="${APP_REF:-main}"
 # deploy/aws.sh brings its own claim token and shows the way in itself; run by hand, this does.
 STANDALONE=0
@@ -205,8 +205,8 @@ if [[ -n "$TAILSCALE" ]]; then
   TS_HOST=$(ts_status Self.DNSName)
   TS_HOST="${TS_HOST%.}"
   [[ -n "$TS_HOST" ]] || die "couldn't read this machine's name on the tailnet (see: tailscale status)"
-  sudo install -d -m 755 /etc/agent-office
-  echo "$TS_HOST" | sudo tee /etc/agent-office/tailscale >/dev/null
+  sudo install -d -m 755 /etc/ai-office
+  echo "$TS_HOST" | sudo tee /etc/ai-office/tailscale >/dev/null
   # Tailscale gets the certificate on the first visit, which takes a few seconds: get that over with.
   ts_ip=$(sudo tailscale ip -4 2>/dev/null | head -1 || true)
   [[ -z "$ts_ip" ]] || curl -so /dev/null --max-time 90 --resolve "$TS_HOST:443:$ts_ip" "https://$TS_HOST/" || true
@@ -217,18 +217,18 @@ if [[ -n "$TAILSCALE" ]]; then
   serve_sh=$(mktemp)
   cat >"$serve_sh" <<'SH'
 #!/bin/bash
-# agent-office-serve sync [port...]: serve exactly these ports on the tailnet, each to the office.
+# ai-office-serve sync [port...]: serve exactly these ports on the tailnet, each to the office.
 set -euo pipefail
 [[ $EUID -eq 0 ]] || exec sudo -n "$0" "$@"
 OFFICE=http://127.0.0.1:4600
-[[ "${1:-}" == sync ]] || { echo "usage: agent-office-serve sync [port...]" >&2; exit 64; }
+[[ "${1:-}" == sync ]] || { echo "usage: ai-office-serve sync [port...]" >&2; exit 64; }
 shift
 want=" "
 for p in "$@"; do
   [[ "$p" =~ ^[0-9]{4,5}$ && $p -ge 1024 && $p -le 65535 && $p -ne 4600 ]] || { echo "not a port to serve: $p" >&2; exit 64; }
   want+="$p "
 done
-exec 9>/run/agent-office-serve.lock
+exec 9>/run/ai-office-serve.lock
 flock 9
 # The ports that go to the office now, but the office's own 443.
 have=" $(tailscale serve status --json | node -e '
@@ -248,7 +248,7 @@ for p in $want; do
   [[ "$have" == *" $p "* ]] || tailscale serve --bg --yes --https="$p" "$OFFICE" >/dev/null
 done
 SH
-  sudo install -m 755 -o root -g root "$serve_sh" /usr/local/bin/agent-office-serve
+  sudo install -m 755 -o root -g root "$serve_sh" /usr/local/bin/ai-office-serve
   rm -f "$serve_sh"
   echo "    https://$TS_HOST"
 fi
@@ -261,7 +261,7 @@ echo "    claude $(as_user claude --version 2>/dev/null | head -1)"
 
 # The claim link shows the generated password once. Run again, this keeps the link it printed.
 if [[ -z "${CLAIM_TOKEN:-}" ]]; then
-  CLAIM_TOKEN=$(sudo sed -n 's/^AGENT_OFFICE_CLAIM_TOKEN="\(.*\)"$/\1/p' /etc/agent-office/env 2>/dev/null || true)
+  CLAIM_TOKEN=$(sudo sed -n 's/^AGENT_OFFICE_CLAIM_TOKEN="\(.*\)"$/\1/p' /etc/ai-office/env 2>/dev/null || true)
   [[ -n "$CLAIM_TOKEN" ]] || CLAIM_TOKEN=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
 fi
 if [[ -z "${PUBLIC_HOST:-}" ]]; then
@@ -273,18 +273,18 @@ fi
 # plus "--name <name>" for a second office), so the office names it in the commands it suggests.
 # Run again by hand, this keeps the one from before.
 [[ -n "${DEPLOY_SCRIPT:-}" ]] ||
-  DEPLOY_SCRIPT=$(sudo sed -n 's/^AGENT_OFFICE_DEPLOY_SCRIPT="\(.*\)"$/\1/p' /etc/agent-office/env 2>/dev/null || true)
+  DEPLOY_SCRIPT=$(sudo sed -n 's/^AGENT_OFFICE_DEPLOY_SCRIPT="\(.*\)"$/\1/p' /etc/ai-office/env 2>/dev/null || true)
 [[ "$DEPLOY_SCRIPT" =~ ^deploy/[a-z0-9-]+\.sh(\ --name\ [a-z0-9-]+)?$ ]] || DEPLOY_SCRIPT=""
 # Run again without a Claude token or API key (deploy/*.sh up to resize or update, say), this keeps
 # the one it was given before, rather than signing the office out of Claude.
 if [[ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" && -z "${ANTHROPIC_API_KEY:-}" ]]; then
-  CLAUDE_CODE_OAUTH_TOKEN=$(sudo sed -n 's/^CLAUDE_CODE_OAUTH_TOKEN="\(.*\)"$/\1/p' /etc/agent-office/env 2>/dev/null || true)
-  ANTHROPIC_API_KEY=$(sudo sed -n 's/^ANTHROPIC_API_KEY="\(.*\)"$/\1/p' /etc/agent-office/env 2>/dev/null || true)
+  CLAUDE_CODE_OAUTH_TOKEN=$(sudo sed -n 's/^CLAUDE_CODE_OAUTH_TOKEN="\(.*\)"$/\1/p' /etc/ai-office/env 2>/dev/null || true)
+  ANTHROPIC_API_KEY=$(sudo sed -n 's/^ANTHROPIC_API_KEY="\(.*\)"$/\1/p' /etc/ai-office/env 2>/dev/null || true)
   export CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY
 fi
 
-step "Writing secrets to /etc/agent-office/env"
-sudo install -d -m 755 /etc/agent-office
+step "Writing secrets to /etc/ai-office/env"
+sudo install -d -m 755 /etc/ai-office
 env_file=$(mktemp)
 {
   printf 'AGENT_OFFICE_CLAIM_TOKEN="%s"\n' "$CLAIM_TOKEN"
@@ -297,7 +297,7 @@ env_file=$(mktemp)
   [[ -n "$DEPLOY_SCRIPT" ]] && printf 'AGENT_OFFICE_DEPLOY_SCRIPT="%s"\n' "$DEPLOY_SCRIPT"
   true
 } >"$env_file"
-sudo install -m 600 -o root -g root "$env_file" /etc/agent-office/env
+sudo install -m 600 -o root -g root "$env_file" /etc/ai-office/env
 rm -f "$env_file"
 
 if [[ -n "${GH_TOKEN:-}" ]]; then
@@ -320,30 +320,30 @@ fi
 [[ -n "${GIT_EMAIL:-}" ]] && as_user git config --global user.email "$GIT_EMAIL"
 as_user git config --global init.defaultBranch main
 
-step "Installing agent-office ($APP_REF) from $APP_REPO"
-sudo install -d -o "$RUN_USER" -g "$RUN_GROUP" /opt/agent-office
-if [[ -d /opt/agent-office/.git ]]; then
-  quiet as_user git -C /opt/agent-office fetch --depth 1 origin "$APP_REF"
-  quiet as_user git -C /opt/agent-office reset --hard FETCH_HEAD
+step "Installing ai-office ($APP_REF) from $APP_REPO"
+sudo install -d -o "$RUN_USER" -g "$RUN_GROUP" /opt/ai-office
+if [[ -d /opt/ai-office/.git ]]; then
+  quiet as_user git -C /opt/ai-office fetch --depth 1 origin "$APP_REF"
+  quiet as_user git -C /opt/ai-office reset --hard FETCH_HEAD
 else
-  quiet as_user git clone --depth 1 --branch "$APP_REF" "$APP_REPO" /opt/agent-office
+  quiet as_user git clone --depth 1 --branch "$APP_REF" "$APP_REPO" /opt/ai-office
 fi
-echo "    at $(as_user git -C /opt/agent-office log -1 --format='%h %s')"
+echo "    at $(as_user git -C /opt/ai-office log -1 --format='%h %s')"
 step "npm install (builds the office)"
-quiet as_user sh -c 'cd /opt/agent-office && npm install --no-audit --no-fund'
+quiet as_user sh -c 'cd /opt/ai-office && npm install --no-audit --no-fund'
 
-# The office keeps its data (password, accounts, the list of floors) in ~/agent-office and clones
+# The office keeps its data (password, accounts, the list of floors) in ~/ai-office and clones
 # projects into ~/workspace/<owner>/<repo>. It starts with no project: its elevator lists every
 # repository the GitHub token can see, and cloning one makes it the first floor.
-OFFICE_HOME="$RUN_HOME/agent-office"
+OFFICE_HOME="$RUN_HOME/ai-office"
 WORKSPACE="$RUN_HOME/workspace"
 as_user mkdir -p "$WORKSPACE"
 # Offices provisioned before that ran in one project's checkout, with their data in it: they carry
 # on there, so nobody loses their account. That project can be taken off in the elevator.
 LEGACY_DIR=""
-if [[ -f /etc/agent-office/dir ]]; then
-  legacy=$(cat /etc/agent-office/dir)
-  [[ -f "$legacy/.agent-office/config.json" ]] && LEGACY_DIR="$legacy"
+if [[ -f /etc/ai-office/dir ]]; then
+  legacy=$(cat /etc/ai-office/dir)
+  [[ -f "$legacy/.ai-office/config.json" ]] && LEGACY_DIR="$legacy"
 fi
 if [[ -n "$LEGACY_DIR" ]]; then
   step "Keeping the office in $LEGACY_DIR (its accounts and floors are there)"
@@ -354,19 +354,19 @@ else
   OFFICE_ARGS=""
   setup_args=()
   # Once: after that, the folder is the admins' to move in ⚙️ Settings.
-  [[ -f "$OFFICE_HOME/.agent-office/projects-folder.json" ]] || setup_args+=(--projects "$WORKSPACE")
+  [[ -f "$OFFICE_HOME/.ai-office/projects-folder.json" ]] || setup_args+=(--projects "$WORKSPACE")
   [[ -n "${PROJECT_REPO:-}" ]] && setup_args+=(--project "$PROJECT_REPO")
   if [[ ${#setup_args[@]} -gt 0 ]]; then
     step "Setting up the office${PROJECT_REPO:+: cloning $PROJECT_REPO as a floor}"
     # It won't touch a running office's floors (the service restarts below anyway).
-    sudo systemctl stop agent-office >/dev/null 2>&1 || true
-    as_user node /opt/agent-office/bin/agent-office.js setup "${setup_args[@]}" </dev/null ||
+    sudo systemctl stop ai-office >/dev/null 2>&1 || true
+    as_user node /opt/ai-office/bin/ai-office.js setup "${setup_args[@]}" </dev/null ||
       echo "    (carrying on: add projects from the office's elevator)"
   fi
-  sudo rm -f /etc/agent-office/dir
+  sudo rm -f /etc/ai-office/dir
 fi
-echo "$OFFICE_HOME" | sudo tee /etc/agent-office/home >/dev/null
-[[ -n "$LEGACY_DIR" ]] && echo "$LEGACY_DIR" | sudo tee /etc/agent-office/dir >/dev/null
+echo "$OFFICE_HOME" | sudo tee /etc/ai-office/home >/dev/null
+[[ -n "$LEGACY_DIR" ]] && echo "$LEGACY_DIR" | sudo tee /etc/ai-office/dir >/dev/null
 
 step "Pre-accepting Claude Code onboarding and folder trust"
 # The workspace (every project is cloned under it), and an older office's own project.
@@ -397,18 +397,18 @@ sudo test -f /home/office/.ssh/authorized_keys || sudo install -m 644 -o root -g
 tunnel_sh=$(mktemp)
 cat >"$tunnel_sh" <<'SH'
 #!/bin/sh
-echo "Agent Office tunnel is up: open http://localhost:4600 in your browser."
+echo "AI Office tunnel is up: open http://localhost:4600 in your browser."
 echo "Keep this window open; Ctrl-C closes it."
 exec cat >/dev/null
 SH
-sudo install -m 755 "$tunnel_sh" /usr/local/bin/agent-office-tunnel
+sudo install -m 755 "$tunnel_sh" /usr/local/bin/ai-office-tunnel
 rm -f "$tunnel_sh"
 # Adds and removes teammates' keys. deploy/aws.sh (invite/uninvite/team) and the office's own
 # invite panel both go through it, and it's the only root thing the office user may run.
 team_sh=$(mktemp)
 cat >"$team_sh" <<'SH'
 #!/bin/bash
-# agent-office-team list | add <name> (public keys on stdin) | remove <name> | fingerprint
+# ai-office-team list | add <name> (public keys on stdin) | remove <name> | fingerprint
 set -euo pipefail
 [[ $EUID -eq 0 ]] || exec sudo -n "$0" "$@"
 KEYS=/home/office/.ssh/authorized_keys
@@ -416,40 +416,40 @@ PORT=4600
 cmd="${1:-}" who="${2:-}"
 valid() { [[ "$who" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,38}$ ]] || { echo "not a valid name: $who" >&2; exit 64; }; }
 write() { install -m 644 -o root -g root "$1" "$KEYS"; rm -f "$1"; }
-exec 9>/run/agent-office-team.lock
+exec 9>/run/ai-office-team.lock
 flock 9
 case "$cmd" in
-  list) awk '{print $NF}' "$KEYS" | sed -n 's/^agent-office://p' | sort | uniq -c | awk '{print $2, $1}' ;;
+  list) awk '{print $NF}' "$KEYS" | sed -n 's/^ai-office://p' | sort | uniq -c | awk '{print $2, $1}' ;;
   add)
     valid
     # Each key may only open a tunnel to the office port: no shell, no other forwarding.
     keys=$(awk -v who="$who" -v port="$PORT" '
       $1 ~ /^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com)$/ &&
       $2 ~ /^[A-Za-z0-9+\/]+=*$/ {
-        printf "restrict,pty,port-forwarding,permitopen=\"localhost:%s\",permitopen=\"127.0.0.1:%s\",command=\"/usr/local/bin/agent-office-tunnel\" %s %s agent-office:%s\n", port, port, $1, $2, who
+        printf "restrict,pty,port-forwarding,permitopen=\"localhost:%s\",permitopen=\"127.0.0.1:%s\",command=\"/usr/local/bin/ai-office-tunnel\" %s %s ai-office:%s\n", port, port, $1, $2, who
       }')
     [[ -n "$keys" ]] || { echo "no SSH public keys given" >&2; exit 65; }
     tmp=$(mktemp)
-    { awk -v tag="agent-office:$who" '$NF != tag' "$KEYS"; printf '%s\n' "$keys"; } >"$tmp"
+    { awk -v tag="ai-office:$who" '$NF != tag' "$KEYS"; printf '%s\n' "$keys"; } >"$tmp"
     write "$tmp"
     printf '%s\n' "$keys" | wc -l ;;
   remove)
     valid
     tmp=$(mktemp)
-    awk -v tag="agent-office:$who" '$NF != tag' "$KEYS" >"$tmp"
+    awk -v tag="ai-office:$who" '$NF != tag' "$KEYS" >"$tmp"
     if cmp -s "$tmp" "$KEYS"; then rm -f "$tmp"; echo "$who isn't invited" >&2; exit 66; fi
     write "$tmp"
     pkill -u office || true ;;
   fingerprint) ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub | awk '{print $2}' ;;
-  *) echo "usage: agent-office-team list | add <name> | remove <name> | fingerprint" >&2; exit 64 ;;
+  *) echo "usage: ai-office-team list | add <name> | remove <name> | fingerprint" >&2; exit 64 ;;
 esac
 SH
-sudo install -m 755 -o root -g root "$team_sh" /usr/local/bin/agent-office-team
+sudo install -m 755 -o root -g root "$team_sh" /usr/local/bin/ai-office-team
 rm -f "$team_sh"
 sudoers=$(mktemp)
-echo "$RUN_USER ALL=(root) NOPASSWD: /usr/local/bin/agent-office-team, /usr/local/bin/agent-office-serve" >"$sudoers"
+echo "$RUN_USER ALL=(root) NOPASSWD: /usr/local/bin/ai-office-team, /usr/local/bin/ai-office-serve" >"$sudoers"
 sudo visudo -cqf "$sudoers"
-sudo install -m 440 -o root -g root "$sudoers" /etc/sudoers.d/agent-office
+sudo install -m 440 -o root -g root "$sudoers" /etc/sudoers.d/ai-office
 rm -f "$sudoers"
 # The same limits server-side, so they hold even for a key added by hand: local forwards to the
 # office port and nothing else (no shell, no -R listeners, no Unix socket forwards, no agent or X11
@@ -462,10 +462,10 @@ Match User office
     AllowStreamLocalForwarding no
     AllowAgentForwarding no
     X11Forwarding no
-    ForceCommand /usr/local/bin/agent-office-tunnel
+    ForceCommand /usr/local/bin/ai-office-tunnel
 CONF
 sudo install -d -m 755 /etc/ssh/sshd_config.d
-sudo install -m 644 "$sshd_conf" /etc/ssh/sshd_config.d/agent-office.conf
+sudo install -m 644 "$sshd_conf" /etc/ssh/sshd_config.d/ai-office.conf
 rm -f "$sshd_conf"
 if [[ -x /usr/sbin/sshd ]]; then
   sudo /usr/sbin/sshd -t
@@ -484,7 +484,7 @@ if [[ -n "$DOMAIN" ]]; then
     quiet "${APT[@]}" install caddy
   fi
   # Caddy's own sample page, or a Caddyfile this wrote before: anything else is someone's setup.
-  marker="# Written by agent-office's deploy/provision.sh"
+  marker="# Written by ai-office's deploy/provision.sh"
   if [[ -s /etc/caddy/Caddyfile ]] && ! grep -qF -e "$marker" -e 'root * /usr/share/caddy' /etc/caddy/Caddyfile; then
     die "/etc/caddy/Caddyfile is already set up for something else. Add this to it, then run this again without --domain:
     $DOMAIN {
@@ -501,18 +501,18 @@ if [[ -n "$DOMAIN" ]]; then
     quiet sudo ufw allow 80/tcp
     quiet sudo ufw allow 443/tcp
   fi
-  echo "$DOMAIN" | sudo tee /etc/agent-office/domain >/dev/null
+  echo "$DOMAIN" | sudo tee /etc/ai-office/domain >/dev/null
   # Cookies go Secure, and sign-in limits count the visitor's address rather than Caddy's.
   PROXY_ARGS=" --trust-proxy"
 fi
 # Tailscale Serve is a proxy like Caddy: it says the visitor came over https, and from where.
 [[ -z "$TS_HOST" ]] || PROXY_ARGS=" --trust-proxy"
 
-step "Installing the agent-office service (restarts itself if it ever crashes)"
+step "Installing the ai-office service (restarts itself if it ever crashes)"
 unit=$(mktemp)
 cat >"$unit" <<UNIT
 [Unit]
-Description=Agent Office
+Description=AI Office
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=0
@@ -522,7 +522,7 @@ Type=simple
 User=$RUN_USER
 Group=$RUN_GROUP
 WorkingDirectory=$RUN_DIR
-EnvironmentFile=/etc/agent-office/env
+EnvironmentFile=/etc/ai-office/env
 Environment=HOME=$RUN_HOME
 Environment=AGENT_OFFICE_HOME=$OFFICE_HOME
 Environment=SHELL=/bin/bash
@@ -531,7 +531,7 @@ Environment=PATH=$RUN_PATH
 # Restart=always brings it back up on that version.
 Environment=AGENT_OFFICE_SELF_UPDATE=1
 # Loopback only: the office is reached through an SSH tunnel (or Caddy, or Tailscale Serve), never straight from the internet.
-ExecStart=/usr/bin/env node /opt/agent-office/bin/agent-office.js ${OFFICE_ARGS}--host 127.0.0.1 --port 4600${PROXY_ARGS}
+ExecStart=/usr/bin/env node /opt/ai-office/bin/ai-office.js ${OFFICE_ARGS}--host 127.0.0.1 --port 4600${PROXY_ARGS}
 Restart=always
 RestartSec=3
 # Stopping or restarting the office stops the office, not its workers: their terminals run in a
@@ -543,11 +543,11 @@ LimitNOFILE=65536
 [Install]
 WantedBy=multi-user.target
 UNIT
-sudo install -m 644 "$unit" /etc/systemd/system/agent-office.service
+sudo install -m 644 "$unit" /etc/systemd/system/ai-office.service
 rm -f "$unit"
 sudo systemctl daemon-reload
-sudo systemctl enable agent-office >/dev/null 2>&1
-sudo systemctl restart agent-office
+sudo systemctl enable ai-office >/dev/null 2>&1
+sudo systemctl restart ai-office
 
 [[ $STANDALONE -eq 1 ]] || { step "Done"; exit 0; }
 
@@ -557,20 +557,20 @@ for _ in $(seq 60); do
   sleep 2
 done
 curl -fs --max-time 4 http://127.0.0.1:4600/api/health >/dev/null ||
-  die "the office didn't come up. Its logs: sudo journalctl -u agent-office -n 50"
+  die "the office didn't come up. Its logs: sudo journalctl -u ai-office -n 50"
 
 bold=$'\033[1m' reset=$'\033[0m'
 base="http://localhost:4600"
 [[ -z "$DOMAIN" ]] || base="https://$DOMAIN"
 [[ -z "$TS_HOST" ]] || base="https://$TS_HOST"
-if grep -qs '"claimedAt"' "${LEGACY_DIR:-$OFFICE_HOME}/.agent-office/config.json"; then
+if grep -qs '"claimedAt"' "${LEGACY_DIR:-$OFFICE_HOME}/.ai-office/config.json"; then
   open_line="open ${bold}$base${reset} and sign in with the office password you saved."
 else
   open_line="open ${bold}$base/claim?t=$CLAIM_TOKEN${reset}
   It shows the office password ${bold}once${reset}: write it down."
 fi
 echo
-echo "  🏢 Agent Office is running, as $RUN_USER, on 127.0.0.1:4600 only."
+echo "  🏢 AI Office is running, as $RUN_USER, on 127.0.0.1:4600 only."
 echo
 if [[ -n "$DOMAIN" ]]; then
   echo "  Now $open_line"

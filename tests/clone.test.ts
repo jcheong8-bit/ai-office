@@ -32,7 +32,7 @@ esac
 const fast = { clone: { tickMs: 50, stallMs: 1500 } };
 
 function office(t: { after(fn: () => void): void }) {
-  const root = mkdtempSync(path.join(tmpdir(), 'agent-office-clone-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'ai-office-clone-'));
   const pids: number[] = [];
   t.after(() => {
     for (const pid of pids) {
@@ -44,7 +44,7 @@ function office(t: { after(fn: () => void): void }) {
     }
     rmSync(root, { recursive: true, force: true });
   });
-  const dataDir = path.join(root, '.agent-office');
+  const dataDir = path.join(root, '.ai-office');
   mkdirSync(dataDir);
   const bin = path.join(root, 'bin');
   mkdirSync(bin);

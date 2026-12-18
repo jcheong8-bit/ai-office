@@ -11,7 +11,7 @@ import type { MapConfig, PropConfig } from './types.js';
  * into space, and everyone ever ejected is still adrift out there, to be seen from those windows.
  *
  * It's all data, like the castle (./castle.ts): moving something is changing a number here, or a
- * map of your own that `extends: 'station'` in the office's .agent-office/maps/ (docs/maps.md).
+ * map of your own that `extends: 'station'` in the office's .ai-office/maps/ (docs/maps.md).
  *
  * The deck runs forward (-z, the bridge) to aft (+z, the hatch); x is across it, port (-x) to starboard.
  */

@@ -16,8 +16,8 @@ import { originRepo } from './worktree.js';
 const PR_TITLE_MAX = 72;
 const PR_TASK_MAX = 2500;
 /** Around the list of a change's pull requests in each of their descriptions, so it can be brought up to date. */
-const RELATED_START = '<!-- agent-office:related -->';
-const RELATED_END = '<!-- /agent-office:related -->';
+const RELATED_START = '<!-- ai-office:related -->';
+const RELATED_END = '<!-- /ai-office:related -->';
 /** `gh pr create` being run, alone or in a longer line: not one that only names it (a grep for it, a quoted string). */
 const CREATES_PR = /(?:^|[\s;&|(])gh\s+pr\s+create\b/;
 /** How many of the pull requests a worker opened before its latest are remembered. */
@@ -89,7 +89,7 @@ function draftPr(info: WorkerInfo, commits: string[], by: string, other?: { home
   parts.push(`## Commits\n\n${commits.map((c) => `- \`${c.slice(0, c.indexOf(' '))}\` ${c.slice(c.indexOf(' ') + 1)}`).join('\n')}`);
   if (closes && !other) parts.push(`Closes #${closes}`);
   else if (closes && other?.home) parts.push(`Part of ${other.home}#${closes}`);
-  parts.push(`_Opened from Agent Office by ${by} · ${info.name} at ${DESK_BY_ID.get(info.deskId)?.label ?? info.deskId}_`);
+  parts.push(`_Opened from AI Office by ${by} · ${info.name} at ${DESK_BY_ID.get(info.deskId)?.label ?? info.deskId}_`);
   return { title, body: parts.join('\n\n') };
 }
 

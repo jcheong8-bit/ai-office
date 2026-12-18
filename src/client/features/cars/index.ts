@@ -146,7 +146,7 @@ export function installCars(ctx: Ctx, deps: CarsDeps) {
   }
 
   /** Laps of the scenic loop you've driven (see LapTimer), and your fastest, kept in this browser. */
-  const LAP_KEY = 'agent-office.bestLap';
+  const LAP_KEY = 'ai-office.bestLap';
   const laps = new LapTimer(
     (() => {
       try {

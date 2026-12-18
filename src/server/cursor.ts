@@ -36,7 +36,7 @@ const MAX_TEXT = 20_000;
 const CHAT_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 /** What marks a payload as a subagent's or a cloud agent's rather than the desk's own session. */
 const CHILD_FIELDS = ['subagent_id', 'subagent_type', 'parent_conversation_id', 'agent_id', 'agent_type'];
-const HOOK_FILE = 'agent-office-cursor-hook.cjs';
+const HOOK_FILE = 'ai-office-cursor-hook.cjs';
 const HOOK_TIMEOUT_S = 5;
 
 function bounded(value: unknown, max: number): string | undefined {

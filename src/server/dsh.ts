@@ -15,7 +15,7 @@ import { commandAction, toolAction } from '../shared/actions.js';
 import type { AgentEffort, Usage, WorkerAction, WorkerStatus } from '../shared/protocol.js';
 
 export const DSH_PROFILE_DEFAULT = 'acp';
-/** Where a floor keeps the sessions the office lists and resumes (under its .agent-office dir). */
+/** Where a floor keeps the sessions the office lists and resumes (under its .ai-office dir). */
 export const DSH_SESSIONS_DIR = 'dsh-sessions';
 export const DSH_PATCH_FILE = 'dsh-patch.yml';
 
@@ -891,7 +891,7 @@ export class DshSession {
       await this.request('initialize', {
         protocolVersion: 1,
         clientCapabilities: { fs: { readTextFile: false, writeTextFile: false } },
-        clientInfo: { name: 'agent-office', version: '0.1.0' },
+        clientInfo: { name: 'ai-office', version: '0.1.0' },
       });
     } catch (err) {
       this.fail(`DeepSeek Harness did not answer initialize: ${reason(err)}`);

@@ -61,7 +61,7 @@ export function originRepo(dir: string): string | undefined {
 
 /** What starting a worker whose worktree was deleted (see WorkerInfo.lost) says instead. */
 export function lostMessage(info: WorkerInfo): string {
-  return `${info.name}'s worktree ${workspaceOf(info)} was deleted outside agent-office — rebuild it or send ${info.name} home from its desk`;
+  return `${info.name}'s worktree ${workspaceOf(info)} was deleted outside ai-office — rebuild it or send ${info.name} home from its desk`;
 }
 
 /** The worktrees of one floor's workers (see WorkerContext). */
@@ -69,7 +69,7 @@ export class WorkerTrees {
   constructor(private ctx: WorkerContext) {}
 
   /**
-   * The workspace of a worker across repositories: `.agent-office/worktrees/<slug>`, with a worktree of
+   * The workspace of a worker across repositories: `.ai-office/worktrees/<slug>`, with a worktree of
    * this floor's project and of each of `repos` in it, all on office/<slug>, and a brief for the agent
    * (the 'worker.repos' prompt, as CLAUDE.md and AGENTS.md). All or nothing: when one repository
    * can't have its worktree, the ones already made are taken out again.

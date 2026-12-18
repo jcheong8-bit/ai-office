@@ -10,7 +10,7 @@ export type { WorktreeCleanup, WorktreeState } from '../shared/protocol.js';
 const execFileP = promisify(execFile);
 
 /** Where the office keeps its workers' worktrees, relative to the project. */
-export const WORKTREES_DIR = path.join('.agent-office', 'worktrees');
+export const WORKTREES_DIR = path.join('.ai-office', 'worktrees');
 /** Their branches are office/<worker>-<id>. */
 export const BRANCH_PREFIX = 'office/';
 /** A fetch this recent is fresh enough for the next worktree: a burst of hires shares one. */
@@ -90,7 +90,7 @@ export class Worktrees {
         (err) => {
           // Its first complaint says what's wrong; the last line is advice about access rights.
           const why = String((err as { stderr?: string }).stderr ?? '').split('\n').find((l) => /^(fatal|error):/.test(l)) ?? gitError(err);
-          if (why !== this.fetchError) console.warn(`agent-office: couldn't fetch origin/${from} in ${this.dir}, so new worktrees start from what's here: ${why}`);
+          if (why !== this.fetchError) console.warn(`ai-office: couldn't fetch origin/${from} in ${this.dir}, so new worktrees start from what's here: ${why}`);
           this.fetchError = why;
         },
       )
@@ -303,7 +303,7 @@ export class Worktrees {
   }
 
   /**
-   * The worktrees git has under .agent-office/worktrees, every office/* branch, and folders there git
+   * The worktrees git has under .ai-office/worktrees, every office/* branch, and folders there git
    * doesn't know. A workspace (a worker across repositories) is a folder there with worktrees in it,
    * not a stray. `elsewhere` are office/* branches checked out somewhere else: in another floor's
    * workspace, by a worker across repositories that this project's office doesn't list.
@@ -337,7 +337,7 @@ export class Worktrees {
     return { worktrees, branches, strays, elsewhere };
   }
 
-  /** True for a folder inside .agent-office/worktrees, the only place this class deletes on its own. */
+  /** True for a folder inside .ai-office/worktrees, the only place this class deletes on its own. */
   owns(abs: string): boolean {
     return within(path.join(this.root, WORKTREES_DIR), real(abs));
   }

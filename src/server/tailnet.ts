@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 // checks the visitor is signed in and relays it by that port (relay.ts), like a service tunnel.
 // Changing Tailscale's settings takes root, so this goes through a helper provision.sh installs
 // (with a sudoers line) that only ever points a port at the office.
-const HELPER = process.env.AGENT_OFFICE_SERVE_HELPER || '/usr/local/bin/agent-office-serve';
+const HELPER = process.env.AGENT_OFFICE_SERVE_HELPER || '/usr/local/bin/ai-office-serve';
 /** Long enough for the first scan of workers' servers to land, so a restart doesn't drop them for a moment. */
 const FIRST_SYNC_MS = 10_000;
 
@@ -20,7 +20,7 @@ export class Tailnet {
   private timer?: NodeJS.Timeout;
 
   constructor(
-    /** e.g. agent-office.tail1234.ts.net, or undefined when the office isn't on a tailnet. */
+    /** e.g. ai-office.tail1234.ts.net, or undefined when the office isn't on a tailnet. */
     readonly host: string | undefined,
   ) {}
 
@@ -51,7 +51,7 @@ export class Tailnet {
         const want = this.wanted.join(' ');
         const err = await helper(['sync', ...this.wanted.map(String)]);
         if (err) {
-          if (err !== this.lastError) console.warn(`[agent-office] couldn't serve workers' servers on the tailnet: ${err}`);
+          if (err !== this.lastError) console.warn(`[ai-office] couldn't serve workers' servers on the tailnet: ${err}`);
           this.lastError = err;
           break; // the next change tries again
         }

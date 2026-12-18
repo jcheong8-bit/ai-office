@@ -7,7 +7,7 @@ import { loadConfig } from '../src/server/config.js';
 
 /** loadConfig with a throwaway --home, turning process.exit into a throw so a bad flag can be tested. */
 function load(t: { after(fn: () => void): void }, ...argv: string[]) {
-  const home = mkdtempSync(path.join(tmpdir(), 'agent-office-config-'));
+  const home = mkdtempSync(path.join(tmpdir(), 'ai-office-config-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const exit = process.exit;
   const error = console.error;
@@ -34,11 +34,11 @@ test('--agent-args takes flags as its value, as the help shows', (t) => {
 });
 
 test('--agent-args with nothing after it still needs a value', (t) => {
-  assert.throws(() => load(t, '--agent-args'), /exit 2: agent-office: --agent-args needs a value/);
+  assert.throws(() => load(t, '--agent-args'), /exit 2: ai-office: --agent-args needs a value/);
 });
 
 test('other flags still treat a leading -- as a missing value', (t) => {
-  assert.throws(() => load(t, '--agent', '--agent-args', 'x'), /exit 2: agent-office: --agent needs a value/);
+  assert.throws(() => load(t, '--agent', '--agent-args', 'x'), /exit 2: ai-office: --agent needs a value/);
 });
 
 test('the office listens on loopback unless --host says otherwise', (t) => {

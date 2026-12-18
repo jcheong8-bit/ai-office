@@ -83,7 +83,7 @@ export function wander(prev: Weather | null, month: number, south: boolean): { w
 const pinned = (weather: Weather) => ({ weather, intensity: weather === 'clear' ? 0 : 0.8 });
 
 async function getJson(url: string): Promise<any> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(10_000), headers: { 'user-agent': 'agent-office' } });
+  const res = await fetch(url, { signal: AbortSignal.timeout(10_000), headers: { 'user-agent': 'ai-office' } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
@@ -203,7 +203,7 @@ export class Sky {
     try {
       this.place ??= await locate(city);
       if (!this.place) {
-        console.warn(`agent-office: couldn't find the city "${city}"; the weather is made up instead`);
+        console.warn(`ai-office: couldn't find the city "${city}"; the weather is made up instead`);
         this.opts.city = undefined;
         return this.drift();
       }
@@ -215,7 +215,7 @@ export class Sky {
       const temp = Number(f.current.temperature_2m);
       const utcOffset = Number.isFinite(f.utc_offset_seconds) ? Math.round(f.utc_offset_seconds / 60) : this.state.utcOffset;
       this.set({ lat, lon, utcOffset, ...weather, city: name, temp: Number.isFinite(temp) ? Math.round(temp) : undefined });
-      if (this.warned) console.log(`agent-office: the weather for ${name} came through`);
+      if (this.warned) console.log(`ai-office: the weather for ${name} came through`);
       this.warned = false;
       this.misses = 0;
       if (this.opts.placeFile) {
@@ -229,7 +229,7 @@ export class Sky {
     } catch (err) {
       const e = err as Error & { cause?: { code?: string; message?: string } };
       const why = [e.message, e.cause?.code ?? e.cause?.message].filter(Boolean).join(': ');
-      if (!this.warned) console.warn(`agent-office: no weather for ${city} yet (${why}); trying again shortly`);
+      if (!this.warned) console.warn(`ai-office: no weather for ${city} yet (${why}); trying again shortly`);
       this.warned = true;
       this.later(RETRY_MS[Math.min(this.misses++, RETRY_MS.length - 1)], () => void this.forecast());
     }

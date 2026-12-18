@@ -520,9 +520,10 @@ async function dictate(input, btn) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { toast('Voice needs Chrome or Safari'); return; }
   if (rec) { rec.stop(); return; }
-  // Safari's speech recognition is unreliable about grabbing the mic itself, so take it up front.
+  // Ask for the mic up front (Safari needs the nudge), then let go of it so recognition can use it.
   try {
-    await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((t) => t.stop());
   } catch {
     toast('Microphone unavailable'); return;
   }
@@ -530,6 +531,7 @@ async function dictate(input, btn) {
   r.lang = 'en-US';
   r.interimResults = true;
   r.continuous = false;
+  r.onstart = () => toast('Listening… speak now');
   r.onresult = (e) => {
     let heard = '';
     for (let i = 0; i < e.results.length; i++) heard += e.results[i][0].transcript;
@@ -539,7 +541,6 @@ async function dictate(input, btn) {
   r.onerror = (e) => { rec = null; btn.classList.remove('live'); toast(`Voice: ${e.error}`); };
   rec = r;
   btn.classList.add('live');
-  toast('Listening… speak now');
   try { r.start(); } catch { rec = null; btn.classList.remove('live'); toast('Couldn’t start voice'); }
 }
 $('#voice').addEventListener('click', (e) => dictate($('#composer'), e.currentTarget));
